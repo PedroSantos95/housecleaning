@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\MonthResult;
 use App\Support\CurrentHousehold;
+use App\Support\MonthRecap;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -24,6 +25,17 @@ class MonthResultController extends Controller
                 ->get()
                 ->map(fn (MonthResult $result): array => $result->present()),
         ]);
+    }
+
+    /**
+     * Show the recap of a closed month, with the numbers of the signed-in
+     * member in the month before.
+     */
+    public function show(MonthResult $result, CurrentHousehold $current): Response
+    {
+        Gate::authorize('view', $result);
+
+        return Inertia::render('leaderboard/Recap', MonthRecap::present($result, $current->member()));
     }
 
     /**

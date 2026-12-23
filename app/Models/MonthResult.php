@@ -74,7 +74,8 @@ class MonthResult extends HouseholdOwnedModel
     }
 
     /**
-     * The result for the screens. The tasks of each member stay out.
+     * The result for the screens. The tasks of each member stay out, and
+     * `MonthRecap` reads them.
      *
      * @return array{id: int, month: string, prize: string|null, standings: list<Standing>}
      */

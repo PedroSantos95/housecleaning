@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { Head, usePage } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ChevronDown, Crown, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Collapsible,
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { getInitials } from '@/composables/useInitials';
+import { formatMonth } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { memberColorClasses } from '@/lib/memberColors';
 import {
@@ -22,6 +24,7 @@ import {
 import { hasPoints } from '@/lib/standings';
 import { formatPoints } from '@/lib/tasks';
 import { leaderboard, results as index } from '@/routes';
+import { show } from '@/routes/result';
 import type { MonthResult } from '@/types';
 
 defineProps<{
@@ -142,6 +145,21 @@ const ownId = computed(() => page.props.auth.member?.id);
                             }}</span>
                         </li>
                     </ol>
+                    <div class="border-t p-3">
+                        <Button as-child variant="outline" class="h-11 w-full">
+                            <Link
+                                :href="show(result.id)"
+                                data-test="see-recap"
+                                >{{
+                                    t('recap.see_label', {
+                                        month: formatMonth(
+                                            result.month,
+                                        ).toLowerCase(),
+                                    })
+                                }}</Link
+                            >
+                        </Button>
+                    </div>
                 </CollapsibleContent>
             </Collapsible>
         </ul>

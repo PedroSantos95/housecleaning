@@ -13,8 +13,7 @@ import {
     describeWinners,
     winnersOf,
 } from '@/lib/results';
-import { results } from '@/routes';
-import { dismiss } from '@/routes/result';
+import { dismiss, show } from '@/routes/result';
 import type { MonthResult } from '@/types';
 
 /** Tells everyone who won last month, until they put it away. */
@@ -79,8 +78,8 @@ const winners = computed(() => winnersOf(props.result.standings));
             }}</span>
         </p>
         <Button as-child variant="outline" class="mt-3 h-11 w-full">
-            <Link :href="results()" data-test="see-result">{{
-                t('result.see')
+            <Link :href="show(result.id)" data-test="see-recap">{{
+                t('recap.see')
             }}</Link>
         </Button>
     </section>

@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
  *
  * Days are days of the household, from `HouseholdTime`, and both ends of a
  * period count.
+ *
+ * @phpstan-type LedDay array{day: string, leaders: list<int>}
  */
 class CompletionReport
 {
@@ -154,5 +156,31 @@ class CompletionReport
         }
 
         return $points;
+    }
+
+    /**
+     * Who led each day: the ids of the members with the most points on it, all
+     * of them when tied, in a fixed order. A tie shares the day in equal parts.
+     * A day without points has no leader and is left out.
+     *
+     * It takes what `pointsByDay()` gives, so a month is still one query. Every
+     * calendar reads the leaders here.
+     *
+     * @param  array<string, array<int, int>>  $pointsByDay
+     * @return list<LedDay>
+     */
+    public static function dayLeaders(array $pointsByDay): array
+    {
+        $days = [];
+
+        foreach ($pointsByDay as $day => $members) {
+            $top = max([0, ...array_values($members)]);
+
+            if ($top > 0) {
+                $days[] = ['day' => $day, 'leaders' => array_keys($members, $top, true)];
+            }
+        }
+
+        return $days;
     }
 }

@@ -67,6 +67,50 @@ export function formatMonth(day: string): string {
     return month.charAt(0).toUpperCase() + month.slice(1);
 }
 
+/** A day without its year, for example `12 de janeiro`. */
+export function formatDayAndMonth(day: string): string {
+    return new Intl.DateTimeFormat('pt-PT', {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'long',
+    }).format(new Date(day));
+}
+
+/**
+ * The weeks of a month, for example of `2027-01`, each with seven places from
+ * Monday to Sunday. A place outside the month is null.
+ */
+export function weeksOf(month: string): (string | null)[][] {
+    const [year, number] = month.split('-').map(Number);
+    // In UTC every day has 24 hours, so clock changes do not matter.
+    const length = new Date(Date.UTC(year, number, 0)).getUTCDate();
+    // Sunday is 0 in JavaScript and the last day of the week here.
+    const before =
+        (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7;
+
+    return Array.from(
+        { length: Math.ceil((before + length) / 7) },
+        (_week, week) =>
+            Array.from({ length: 7 }, (_place, place) => {
+                const date = week * 7 + place - before + 1;
+
+                return date < 1 || date > length
+                    ? null
+                    : `${month}-${String(date).padStart(2, '0')}`;
+            }),
+    );
+}
+
+/** The weekdays from Monday to Sunday: one letter, and the full name. */
+export function weekdays(): { letter: string; name: string }[] {
+    // This week starts on a Monday.
+    return Array.from({ length: 7 }, (_day, index) => {
+        const name = weekdayOf(`2027-01-0${index + 4}`);
+
+        return { letter: name.charAt(0).toUpperCase(), name };
+    });
+}
+
 /** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
 export function formatDay(day: string): string {
     return day.split('-').reverse().join('/');

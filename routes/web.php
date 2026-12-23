@@ -44,6 +44,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
         Route::get('leaderboard', LeaderboardController::class)->name('leaderboard');
         Route::get('leaderboard/months', [MonthResultController::class, 'index'])->name('results');
+        Route::get('leaderboard/months/{result}', [MonthResultController::class, 'show'])
+            ->whereNumber('result')
+            ->name('result.show');
         Route::post('results/{result}/dismissal', [MonthResultController::class, 'dismiss'])
             ->whereNumber('result')
             ->name('result.dismiss');

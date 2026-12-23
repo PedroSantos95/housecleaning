@@ -89,6 +89,7 @@ Each press of the button has an idempotency key. A repeated request with the sam
 - `dueTasks()` gives the active tasks that are overdue, due today and due in the next 7 days, in the order to show them.
 - `pointsByMember()` gives the points of each member between two days.
 - `pointsByDay()` gives the points of each member on each day between two days.
+- `dayLeaders()` takes what `pointsByDay()` gives and says who led each day. Everyone tied for the most points leads, and the day is shared in equal parts.
 - `tasksByMember()` gives what each member did between two days: each task with how many times and the points it brought.
 
 Send requests that add or remove records through `enqueue()` in `@/lib/completions`, one at a time, because their answers share one session. `removeCompletion()` there takes back a record. A flashed toast with the id of a record in `undo` shows «Anular».
@@ -128,7 +129,19 @@ A `MonthResult` is how a month ended. It copies the prize and the final standing
 
 Closing takes the same lock of the household as recording, removing and setting the prize. Those ask `HouseholdTime::isMonthOpen()` after taking it, which refuses a month that ended even when it has no result yet. A unique index allows one result for each household and month. SQLite has no row locks, so `transaction_mode` in `config/database.php` is `IMMEDIATE`, which makes each transaction wait for the one before. Do not set it back to `DEFERRED`.
 
-`MonthResult::toAnnounce()` gives Hoje the result of last month until day 7. `members.dismissed_month` is the latest month a member dismissed. It is cleared when the account of the member changes. `MonthResult::present()` leaves out the `tasks` of each member, which are stored for a recap of the month.
+`MonthResult::toAnnounce()` gives Hoje the result of last month until day 7. `members.dismissed_month` is the latest month a member dismissed. It is cleared when the account of the member changes. `MonthResult::present()` leaves out the `tasks` of each member, which `MonthRecap` reads.
+
+### Recap of a month
+
+`/leaderboard/months/{result}` tells the story of a closed month. It opens from the result on Hoje and from each past month. `App\Support\MonthRecap` works it out on each view from the `MonthResult` and the records of the month. Neither can change, so nothing else is stored and every month with a result has a recap, also the ones closed before the recap existed.
+
+Names of members, colours and emojis come from the result, and names of tasks from the records. Never read them from the current members or tasks. A highlight lists everything that ties. The day the household did the most is the one with the most tasks, and points settle a tie. The viewer is compared with their row in the result of the month before, when there is one. A month without records only says so.
+
+### Month grid
+
+`MonthCalendar.vue` draws a month with each day in the colours of who led it, and a legend. It takes the days from `CompletionReport::dayLeaders()` and the members with the names and colours to show. It is as wide as its container, so a narrow one gives a small calendar. `weeksOf()` in `@/lib/dates` gives the weeks, from Monday to Sunday.
+
+Colour is never the only signal. `marksOf()` in `@/lib/calendar` gives each member a mark that no other has: the emoji or the first letters of the name. A day with more than three leaders shows how many instead, and screen readers always get the names.
 
 ## Reminders
 
