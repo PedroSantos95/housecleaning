@@ -15,3 +15,12 @@ export type ListedTask = Task & {
     last_done_by: string | null;
     next_due_on: string;
 };
+
+/** A task in Hoje. */
+export type DueTask = Pick<
+    ListedTask,
+    'id' | 'name' | 'emoji' | 'points' | 'next_due_on'
+>;
+
+/** The groups of `CompletionReport::dueTasks()`, each in the order to show. */
+export type DueGroups = Record<'overdue' | 'today' | 'upcoming', DueTask[]>;

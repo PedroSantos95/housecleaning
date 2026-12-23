@@ -34,6 +34,12 @@ export function timeOf(instant: string | Date, timeZone: string): string {
     }).format(new Date(instant));
 }
 
+/** How many days `to` is after `from`. Negative when it is before. */
+export function daysBetween(from: string, to: string): number {
+    // Days without a time are read as UTC, where every day has 24 hours.
+    return (Date.parse(to) - Date.parse(from)) / 86_400_000;
+}
+
 /** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
 export function formatDay(day: string): string {
     return day.split('-').reverse().join('/');

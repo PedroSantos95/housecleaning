@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     describeDue,
+    describeDueDistance,
     describeLastDone,
     formatPoints,
     groupByFrequency,
@@ -38,6 +39,21 @@ await test('a task says when it was last done and by whom', () => {
     assert.equal(describe(null, null), 'Ainda não foi feita');
     assert.equal(describe('2027-01-05', 'Ana'), 'Feita hoje por Ana');
     assert.equal(describe('2026-12-31', 'Rui'), 'Feita a 31/12/2026 por Rui');
+});
+
+await test('a due day is told by its distance from today', () => {
+    const describe = (day, today = '2027-01-05') =>
+        describeDueDistance(day, today);
+
+    assert.equal(describe('2027-01-02'), 'há 3 dias');
+    assert.equal(describe('2027-01-04'), 'ontem');
+    assert.equal(describe('2027-01-05'), 'hoje');
+    assert.equal(describe('2027-01-06'), 'amanhã');
+    assert.equal(describe('2027-01-07'), 'em 2 dias');
+    assert.equal(describe('2026-12-31'), 'há 5 dias');
+    // Across the clock changes of March and October.
+    assert.equal(describe('2027-03-29', '2027-03-27'), 'em 2 dias');
+    assert.equal(describe('2027-10-30', '2027-11-01'), 'há 2 dias');
 });
 
 await test('a task says when it is due', () => {

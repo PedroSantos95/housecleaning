@@ -6,6 +6,7 @@ use App\Models\Household;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Str;
 
 /**
  * What the completions of a household add up to. Every screen with due dates
@@ -16,6 +17,9 @@ use Carbon\CarbonInterface;
  */
 class CompletionReport
 {
+    /** How many days after today still count as coming up. */
+    public const int UPCOMING_DAYS = 7;
+
     /**
      * The day a task is due again: its interval after the last day it was done,
      * or the day it was created when it never was. For a list of tasks, load
@@ -28,6 +32,44 @@ class CompletionReport
         return $last === null
             ? HouseholdTime::dayOf($task->household, $task->created_at ?? CarbonImmutable::now())->toDateString()
             : CarbonImmutable::parse($last->done_on, 'UTC')->addDays($task->interval_days)->toDateString();
+    }
+
+    /**
+     * The active tasks that are due today, before it or in the next days. Each
+     * group has the oldest due date first, then the most points.
+     *
+     * @return array{overdue: list<Task>, today: list<Task>, upcoming: list<Task>}
+     */
+    public static function dueTasks(Household $household): array
+    {
+        $today = HouseholdTime::today($household);
+        $firstDay = $today->toDateString();
+        $lastDay = $today->addDays(self::UPCOMING_DAYS)->toDateString();
+        $groups = ['overdue' => [], 'today' => [], 'upcoming' => []];
+
+        $tasks = $household->tasks()
+            ->where('active', true)
+            ->with(['household', 'lastCompletion'])
+            ->get()
+            ->sortBy(fn (Task $task): array => [
+                self::nextDueOn($task),
+                -$task->points,
+                Str::lower(Str::ascii($task->name)),
+            ]);
+
+        foreach ($tasks as $task) {
+            $day = self::nextDueOn($task);
+
+            if ($day <= $lastDay) {
+                $groups[match (true) {
+                    $day < $firstDay => 'overdue',
+                    $day === $firstDay => 'today',
+                    default => 'upcoming',
+                }][] = $task;
+            }
+        }
+
+        return $groups;
     }
 
     /**

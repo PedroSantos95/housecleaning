@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { SquareCheckBig } from '@lucide/vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ListChecks, PartyPopper } from '@lucide/vue';
+import { computed, watch } from 'vue';
+import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
-import { useHousehold } from '@/composables/useHousehold';
-import { formatDay, today } from '@/lib/dates';
+import Heading from '@/components/Heading.vue';
+import TaskRow from '@/components/TaskRow.vue';
+import { Button } from '@/components/ui/button';
+import { formatDay } from '@/lib/dates';
 import { t } from '@/lib/i18n';
-import { dashboard } from '@/routes';
+import { describeDueDistance } from '@/lib/tasks';
+import { dashboard, tasks } from '@/routes';
+import type { DueGroups } from '@/types';
+
+const props = defineProps<{
+    groups: DueGroups;
+    /** Whether there are active tasks, also when none is due soon. */
+    hasTasks: boolean;
+    canManage: boolean;
+    /** The day in the household, which the server works out. */
+    today: string;
+}>();
 
 defineOptions({
     layout: {
@@ -13,17 +28,104 @@ defineOptions({
     },
 });
 
-const household = useHousehold();
+const sections = computed(() =>
+    (['overdue', 'today', 'upcoming'] as const)
+        .map((key) => ({ key, tasks: props.groups[key] }))
+        .filter((section) => section.tasks.length > 0),
+);
+const isAllDone = computed(
+    () => props.groups.overdue.length === 0 && props.groups.today.length === 0,
+);
+
+/** How long taps are ignored after the rows move. */
+const SETTLE_MS = 500;
+let movedAt = -Infinity;
+
+watch(
+    () => props.groups,
+    () => (movedAt = performance.now()),
+);
+
+/**
+ * A marked row leaves its place and another takes it. A tap aimed at the old
+ * row, such as the second of a double tap, must not mark the new one.
+ */
+function ignoreStrayTap(event: MouseEvent): void {
+    if (performance.now() - movedAt < SETTLE_MS) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+}
 </script>
 
 <template>
     <Head :title="t('nav.today')" />
 
     <EmptyPage
+        v-if="!hasTasks"
         :title="t('nav.today')"
-        :description="formatDay(today(household.timezone))"
+        :description="formatDay(today)"
         :empty-title="t('today.empty_title')"
-        :empty-description="t('today.empty_description')"
-        :icon="SquareCheckBig"
-    />
+        :empty-description="
+            canManage ? t('today.empty_admin') : t('today.empty_member')
+        "
+        :icon="ListChecks"
+    >
+        <Button v-if="canManage" as-child class="mt-6 h-11">
+            <Link :href="tasks()" data-test="go-to-tasks">{{
+                t('today.go_to_tasks')
+            }}</Link>
+        </Button>
+    </EmptyPage>
+
+    <div
+        v-else
+        class="max-w-2xl space-y-6 px-4 py-6"
+        @click.capture="ignoreStrayTap"
+    >
+        <Heading
+            class="mb-6!"
+            :title="t('nav.today')"
+            :description="formatDay(today)"
+        />
+
+        <div
+            v-if="isAllDone"
+            class="flex items-center gap-4 rounded-lg border bg-muted/50 p-4"
+            data-test="all-done"
+        >
+            <PartyPopper class="size-8 shrink-0" aria-hidden="true" />
+            <div>
+                <p class="font-medium">{{ t('today.all_done_title') }}</p>
+                <p class="text-sm text-muted-foreground">
+                    {{ t('today.all_done_text') }}
+                </p>
+            </div>
+        </div>
+
+        <section
+            v-for="section in sections"
+            :key="section.key"
+            class="space-y-2"
+            :data-test="`due-${section.key}`"
+        >
+            <Heading variant="small" :title="t(`today.${section.key}`)" />
+            <ul class="divide-y rounded-lg border">
+                <TaskRow
+                    v-for="task in section.tasks"
+                    :key="task.id"
+                    :task="task"
+                    :detail="describeDueDistance(task.next_due_on, today)"
+                >
+                    <CompleteTaskButton :task="task" />
+                </TaskRow>
+            </ul>
+        </section>
+
+        <Button as-child variant="outline" class="h-11 w-full">
+            <Link :href="tasks()" data-test="all-tasks">{{
+                t('today.all_tasks')
+            }}</Link>
+        </Button>
+    </div>
 </template>

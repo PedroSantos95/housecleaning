@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CompletionController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
@@ -31,7 +32,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::middleware(EnsureUserHasHousehold::class)->group(function () {
         // Hoje, the home screen.
-        Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
         Route::inertia('leaderboard', 'leaderboard/Index')->name('leaderboard');
         Route::get('household', [HouseholdController::class, 'show'])->name('household.show');

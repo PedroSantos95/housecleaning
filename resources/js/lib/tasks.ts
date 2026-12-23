@@ -1,5 +1,5 @@
 import type { ListedTask, Task, TaskInterval } from '@/types/task';
-import { formatDay } from './dates.ts';
+import { daysBetween, formatDay } from './dates.ts';
 import { t } from './i18n.ts';
 import type { TranslationKey } from './i18n.ts';
 
@@ -52,6 +52,24 @@ export function describeLastDone(
     return task.last_done_on === today
         ? t('completion.last_today', { name })
         : t('completion.last', { day: formatDay(task.last_done_on), name });
+}
+
+/** How far a due day is from today, for example «há 3 dias» or «amanhã». */
+export function describeDueDistance(nextDueOn: string, today: string): string {
+    const days = daysBetween(today, nextDueOn);
+
+    switch (days) {
+        case -1:
+            return t('due.yesterday');
+        case 0:
+            return t('due.today');
+        case 1:
+            return t('due.tomorrow');
+        default:
+            return days < 0
+                ? t('due.days_ago', { count: -days })
+                : t('due.in_days', { count: days });
+    }
 }
 
 /** When a task is due again. The server works out the day. */

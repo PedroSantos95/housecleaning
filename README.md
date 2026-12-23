@@ -2,7 +2,7 @@
 
 Household chores as a monthly points game. Members mark tasks as done, earn the points the admin gave each task, and the month's top scorer wins a prize. It replaces a shared spreadsheet.
 
-A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. Any member marks a task as done with one tap and earns its points. The other three pages are empty for now. Scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
+A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. Any member marks a task as done with one tap and earns its points. Hoje shows the tasks that are overdue, due today and due in the next 7 days, most overdue first, with the same button. Calendário and Classificação are empty for now. Scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
 
 ## Stack
 
@@ -71,8 +71,11 @@ Each press of the button has an idempotency key. A repeated request with the sam
 `App\Support\CompletionReport` has the figures the screens share. Do not work them out elsewhere.
 
 - `nextDueOn()` is the day a task is due again: its interval after the latest day it was done, or the day it was created when it never was. Load `lastCompletion` first for a list.
+- `dueTasks()` gives the active tasks that are overdue, due today and due in the next 7 days, in the order to show them.
 - `pointsByMember()` gives the points of each member between two days.
 - `pointsByDay()` gives the points of each member on each day between two days.
+
+`TaskRow.vue` shows one task with its emoji, name, points, a short note and a slot for a button. Use it for rows on other screens too. In Hoje a marked row moves away and another takes its place, so the page ignores taps for half a second after the rows change. Do the same on any list where marking a task moves the rows.
 
 ## Text, dates and colours
 
