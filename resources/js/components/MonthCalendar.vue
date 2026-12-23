@@ -2,7 +2,7 @@
 import { Users } from '@lucide/vue';
 import { computed } from 'vue';
 import { describeLedDay, leadersIn, marksOf, MAX_MARKS } from '@/lib/calendar';
-import { formatMonth, weekdays, weeksOf } from '@/lib/dates';
+import { formatDayAndMonth, formatMonth, weekdays, weeksOf } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { memberColorClasses } from '@/lib/memberColors';
 import type { CalendarMember, LedDay } from '@/types';
@@ -11,6 +11,9 @@ import type { CalendarMember, LedDay } from '@/types';
  * A month as a grid, each day in the colours of who led it. It is as wide as
  * its container and the days stay square, so give it a narrow one to show it
  * in small.
+ *
+ * With `today` it marks that day, and the days up to it are buttons that emit
+ * `open`. Without it the days are plain, for a month that ended.
  */
 const props = defineProps<{
     /** For example `2027-01`. */
@@ -19,7 +22,11 @@ const props = defineProps<{
     days: LedDay[];
     /** Everyone who may lead a day, with the names and colours to show. */
     members: CalendarMember[];
+    /** The day in the household, to let days open. */
+    today?: string;
 }>();
+
+const emit = defineEmits<{ open: [day: string] }>();
 
 const marks = computed(() => marksOf(props.members));
 const legend = computed(() => leadersIn(props.members, props.days));
@@ -34,6 +41,8 @@ const weeks = computed(() => {
     return weeksOf(props.month).map((week) =>
         week.map((day) => ({
             day,
+            isFuture:
+                day !== null && props.today !== undefined && day > props.today,
             // In the order of the legend.
             leaders: props.members.filter(
                 ({ id }) => day !== null && leadersOf.get(day)?.includes(id),
@@ -65,21 +74,42 @@ const weeks = computed(() => {
             <tbody>
                 <tr v-for="(week, index) in weeks" :key="index">
                     <td
-                        v-for="({ day, leaders }, place) in week"
+                        v-for="({ day, isFuture, leaders }, place) in week"
                         :key="place"
                         class="p-0"
                     >
-                        <div
+                        <component
+                            :is="today && !isFuture ? 'button' : 'div'"
                             v-if="day !== null"
-                            class="relative flex aspect-square overflow-hidden rounded-md text-xs"
-                            :class="
+                            :type="today && !isFuture ? 'button' : undefined"
+                            class="relative flex aspect-square w-full overflow-hidden rounded-md text-xs outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                            :class="[
                                 leaders.length > 0
                                     ? 'text-member-foreground'
-                                    : 'bg-muted text-muted-foreground'
+                                    : isFuture
+                                      ? 'border text-muted-foreground'
+                                      : 'bg-muted text-foreground',
+                                {
+                                    'cursor-pointer': today && !isFuture,
+                                    'ring-2 ring-foreground ring-offset-1 ring-offset-background':
+                                        day === today,
+                                },
+                            ]"
+                            :aria-current="day === today ? 'date' : undefined"
+                            :aria-haspopup="
+                                today && !isFuture ? 'dialog' : undefined
                             "
                             data-test="calendar-day"
+                            v-on="
+                                today && !isFuture
+                                    ? { click: () => emit('open', day) }
+                                    : {}
+                            "
                         >
-                            <span class="sr-only">{{
+                            <span v-if="isFuture" class="sr-only">{{
+                                formatDayAndMonth(day)
+                            }}</span>
+                            <span v-else class="sr-only">{{
                                 describeLedDay(
                                     day,
                                     leaders.map(({ name }) => name),
@@ -108,7 +138,7 @@ const weeks = computed(() => {
                                 aria-hidden="true"
                                 >{{ Number(day.slice(8)) }}</span
                             >
-                        </div>
+                        </component>
                     </td>
                 </tr>
             </tbody>

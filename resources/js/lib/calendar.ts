@@ -8,13 +8,14 @@ export const MAX_MARKS = 3;
 /**
  * A short mark for each member, by id, so that colour is never the only
  * signal: the emoji, or the first letters of the name. No two members share
- * one, also when they have the same emoji or initial.
+ * one, also when they have the same emoji or initial. The order of the list
+ * does not matter, so a mark stays the same when the standings change.
  */
 export function marksOf(members: CalendarMember[]): Map<number, string> {
     const marks = new Map<number, string>();
     const taken = new Set<string>();
 
-    for (const { id, name, emoji } of members) {
+    for (const { id, name, emoji } of members.toSorted((a, b) => a.id - b.id)) {
         const letters = Array.from(name.trim());
         const initial = (letters[0] ?? '').toUpperCase();
         const choices = [

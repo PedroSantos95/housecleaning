@@ -45,6 +45,12 @@ class HouseholdTime
         return CarbonImmutable::now($household->timezone)->startOfMonth();
     }
 
+    /** The start of the first month of the household, the one it was created in. */
+    public static function firstMonth(Household $household): CarbonImmutable
+    {
+        return self::dayOf($household, $household->created_at ?? CarbonImmutable::now())->startOfMonth();
+    }
+
     /** The start of the first day of the month after this one. */
     public static function nextMonth(Household $household): CarbonImmutable
     {

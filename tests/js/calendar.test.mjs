@@ -35,6 +35,15 @@ await test('no two members share a mark', () => {
     );
 });
 
+await test('marks do not depend on the order of the members', () => {
+    const members = [member(1, 'Ana'), member(2, 'André')];
+
+    assert.deepEqual(
+        Object.fromEntries(marksOf(members.toReversed())),
+        Object.fromEntries(marksOf(members)),
+    );
+});
+
 await test('the legend has only who led a day, in the given order', () => {
     const members = [member(1, 'Ana'), member(2, 'Rui'), member(3, 'Bia')];
     const days = [

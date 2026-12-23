@@ -74,7 +74,7 @@ class MonthCloser
         $thisMonth = HouseholdTime::thisMonth($household);
         $latest = $household->monthResults()->max('month');
         $month = $latest === null
-            ? HouseholdTime::dayOf($household, $household->created_at ?? $thisMonth)->startOfMonth()
+            ? HouseholdTime::firstMonth($household)
             : CarbonImmutable::parse($latest, $household->timezone)->addMonth();
         $months = [];
 

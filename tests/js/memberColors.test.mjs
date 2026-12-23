@@ -65,6 +65,16 @@ await test('the palette is the one the server hands out', () => {
 });
 
 for (const selector of [':root', '.dark']) {
+    await test(`calendar days without a leader are readable in ${selector}`, () => {
+        const values = colours(selector);
+
+        assert.ok(contrast(values.foreground, values.muted) >= 4.5);
+        // Days to come have no fill.
+        assert.ok(
+            contrast(values['muted-foreground'], values.background) >= 4.5,
+        );
+    });
+
     await test(`member colours can be told apart in ${selector}`, () => {
         const values = colours(selector);
         const keys = Object.keys(memberColorClasses);

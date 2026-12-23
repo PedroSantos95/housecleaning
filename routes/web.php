@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CompletionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HouseholdController;
@@ -41,7 +42,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware([EnsureUserHasHousehold::class, CloseEndedMonths::class])->group(function () {
         // Hoje, the home screen.
         Route::get('dashboard', DashboardController::class)->name('dashboard');
-        Route::inertia('calendar', 'calendar/Index')->name('calendar');
+        // Without a month it is this one. Another is for example `2027-01`.
+        Route::get('calendar/{month?}', CalendarController::class)
+            ->where('month', '\d{4}-(0[1-9]|1[0-2])')
+            ->name('calendar');
         Route::get('leaderboard', LeaderboardController::class)->name('leaderboard');
         Route::get('leaderboard/months', [MonthResultController::class, 'index'])->name('results');
         Route::get('leaderboard/months/{result}', [MonthResultController::class, 'show'])
