@@ -108,6 +108,16 @@ class Household extends Model
     }
 
     /**
+     * How the past months of this household ended, whoever is signed in.
+     *
+     * @return HasMany<MonthResult, $this>
+     */
+    public function monthResults(): HasMany
+    {
+        return $this->hasMany(MonthResult::class)->withoutGlobalScope(HouseholdScope::class);
+    }
+
+    /**
      * Run a change to the members while no other one runs, so that the limit,
      * the colours and the names are checked against the final list.
      *
@@ -136,8 +146,9 @@ class Household extends Model
     }
 
     /**
-     * Add a record while no other one is added, so that two people who mark
-     * an overdue task at once do not both get its bonus.
+     * Add or remove a record while no other one changes, so that two people
+     * who mark an overdue task at once do not both get its bonus, and no month
+     * closes in between. Check inside that the month is open.
      *
      * @template TReturn
      *
@@ -150,6 +161,24 @@ class Household extends Model
     }
 
     /**
+     * Close a month or set its prize while nothing else changes in the
+     * household. Check inside that the month still takes it.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $change
+     * @return TReturn
+     */
+    public function changeMonth(Closure $change): mixed
+    {
+        return $this->whileLocked($change);
+    }
+
+    /**
+     * Every change above takes this same lock, so any two of them wait for
+     * each other. SQLite has no row locks, so there `transaction_mode` in
+     * `config/database.php` makes each transaction wait for the one before.
+     *
      * @template TReturn
      *
      * @param  Closure(): TReturn  $change

@@ -41,7 +41,9 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // A transaction waits for the one before it to end. SQLite has no
+            // row locks, so `lockForUpdate()` would not make it wait.
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

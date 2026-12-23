@@ -22,11 +22,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $emoji
  * @property Carbon|null $removed_at
  * @property int|null $reminder_hour The hour of the daily email, in the timezone of the household. Null when it is off.
+ * @property string|null $dismissed_month The latest month whose result they put away on Hoje, such as `2027-01-01`.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $user
  */
-#[Fillable(['user_id', 'name', 'role', 'color', 'emoji', 'removed_at', 'reminder_hour'])]
+#[Fillable(['user_id', 'name', 'role', 'color', 'emoji', 'removed_at', 'reminder_hour', 'dismissed_month'])]
 class Member extends HouseholdOwnedModel
 {
     /** @use HasFactory<MemberFactory> */
@@ -38,10 +39,12 @@ class Member extends HouseholdOwnedModel
     {
         parent::booted();
 
-        // Whoever takes the place of someone else did not ask for the email.
+        // Whoever takes the place of someone else did not ask for the email
+        // and did not see the result.
         static::updating(function (self $member): void {
             if ($member->isDirty('user_id')) {
                 $member->reminder_hour = null;
+                $member->dismissed_month = null;
             }
         });
     }

@@ -24,7 +24,7 @@ import {
     hasPoints,
 } from '@/lib/standings';
 import { formatPoints } from '@/lib/tasks';
-import { leaderboard, tasks } from '@/routes';
+import { leaderboard, results, tasks } from '@/routes';
 import type { DoneTask, ListedStanding, MonthPrize } from '@/types';
 
 const props = defineProps<{
@@ -173,5 +173,11 @@ function countOf(done: DoneTask[]): number {
                 </CollapsibleContent>
             </Collapsible>
         </ol>
+
+        <Button as-child variant="outline" class="h-11 w-full">
+            <Link :href="results()" data-test="past-months">{{
+                t('result.list_title')
+            }}</Link>
+        </Button>
     </div>
 </template>

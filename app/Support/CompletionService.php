@@ -58,11 +58,13 @@ class CompletionService
     {
         $today = HouseholdTime::today($household);
         $days = [];
+        $isOpen = [];
 
         foreach (range(1, self::EARLIER_DAYS) as $ago) {
             $day = $today->subDays($ago);
 
-            if (HouseholdTime::isMonthOpen($household, $day)) {
+            // Seven days are in two months at most.
+            if ($isOpen[$day->format('Y-m')] ??= HouseholdTime::isMonthOpen($household, $day)) {
                 $days[] = $day->toDateString();
             }
         }
@@ -142,11 +144,12 @@ class CompletionService
                 throw ValidationException::withMessages(['member_id' => __('completion.member_invalid')]);
             }
 
-            if ($doneOn !== null) {
-                $this->ensureDayIsOpen($task->household, $doneOn);
-            }
+            // Today is read here, under the lock. A request that waited past
+            // midnight counts for the new day.
+            $doneOn ??= HouseholdTime::today($task->household);
+            $this->ensureDayIsOpen($task->household, $doneOn);
 
-            $day = ($doneOn ?? HouseholdTime::today($task->household))->toDateString();
+            $day = $doneOn->toDateString();
             $bonus = self::bonusOn($task, $day);
 
             // When two equal requests arrive together, the unique index refuses
@@ -169,15 +172,18 @@ class CompletionService
      */
     public function remove(Completion $completion): void
     {
-        if ($completion->trashed()) {
-            return;
-        }
+        $completion->household->changeCompletions(function () use ($completion): void {
+            // Another request may have removed it since.
+            if ($completion->refresh()->trashed()) {
+                return;
+            }
 
-        if (! HouseholdTime::isMonthOpen($completion->household, CarbonImmutable::parse($completion->done_on, 'UTC'))) {
-            throw ValidationException::withMessages(['completion' => __('completion.remove_month_closed')]);
-        }
+            if (! HouseholdTime::isMonthOpen($completion->household, CarbonImmutable::parse($completion->done_on, 'UTC'))) {
+                throw ValidationException::withMessages(['completion' => __('completion.remove_month_closed')]);
+            }
 
-        $completion->delete();
+            $completion->delete();
+        });
     }
 
     /**
@@ -188,7 +194,9 @@ class CompletionService
         $day = $doneOn->toDateString();
         $today = HouseholdTime::today($household)->toDateString();
 
-        if ($day === $today || in_array($day, self::earlierDays($household), true)) {
+        $isRecent = $day === $today || in_array($day, self::earlierDays($household), true);
+
+        if ($isRecent && HouseholdTime::isMonthOpen($household, $doneOn)) {
             return;
         }
 

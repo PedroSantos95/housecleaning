@@ -150,8 +150,13 @@ class CompletionCorrectionTest extends TestCase
     public function test_records_of_a_past_month_cannot_be_removed(): void
     {
         $completion = $this->done($this->ana, '2027-01-31');
+        $inTheAzores = $this->done($this->ana, '2027-01-31');
         // 1 February in Lisbon, still 31 January in the Azores.
         $this->travelTo(Carbon::parse('2027-02-01T00:30:00Z'));
+        $this->admin->household->update(['timezone' => 'Atlantic/Azores']);
+        $this->remove($inTheAzores, $this->ana)->assertSessionHasNoErrors();
+        $this->assertSoftDeleted($inTheAzores);
+        $this->admin->household->update(['timezone' => 'Europe/Lisbon']);
 
         foreach ([$this->ana, $this->admin] as $member) {
             $this->remove($completion, $member)->assertSessionHasErrors([
@@ -159,10 +164,6 @@ class CompletionCorrectionTest extends TestCase
             ]);
         }
         $this->assertNotSoftDeleted($completion);
-
-        $this->admin->household->update(['timezone' => 'Atlantic/Azores']);
-        $this->remove($completion, $this->ana)->assertSessionHasNoErrors();
-        $this->assertSoftDeleted($completion);
     }
 
     public function test_the_list_has_the_records_of_this_month_that_the_viewer_can_remove(): void

@@ -6,6 +6,7 @@ import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
+import MonthResultCard from '@/components/MonthResultCard.vue';
 import SetPrizeButton from '@/components/SetPrizeButton.vue';
 import StandingsSummary from '@/components/StandingsSummary.vue';
 import TaskRow from '@/components/TaskRow.vue';
@@ -16,7 +17,13 @@ import { t } from '@/lib/i18n';
 import { hasPoints } from '@/lib/standings';
 import { describeDueDistance } from '@/lib/tasks';
 import { completions, dashboard, tasks } from '@/routes';
-import type { DueGroups, MemberChoice, MonthPrize, Standing } from '@/types';
+import type {
+    DueGroups,
+    MemberChoice,
+    MonthPrize,
+    MonthResult,
+    Standing,
+} from '@/types';
 
 const props = defineProps<{
     groups: DueGroups;
@@ -27,6 +34,8 @@ const props = defineProps<{
     today: string;
     /** The days before today that take records. */
     earlierDays: string[];
+    /** How last month ended, on the first days and until it is dismissed. */
+    lastResult: MonthResult | null;
     /** The places of the members this month, in order. */
     standings: Standing[];
     /** The prize of this month. */
@@ -91,6 +100,7 @@ function ignoreStrayTap(event: MouseEvent): void {
                 t('today.go_to_tasks')
             }}</Link>
         </Button>
+        <MonthResultCard v-if="lastResult" class="mt-6" :result="lastResult" />
         <!-- Records still count after the last task is deactivated. -->
         <StandingsSummary
             v-if="hasPoints(standings) || prize.description !== null"
@@ -120,6 +130,8 @@ function ignoreStrayTap(event: MouseEvent): void {
             :title="t('nav.today')"
             :description="formatDay(today)"
         />
+
+        <MonthResultCard v-if="lastResult" :result="lastResult" />
 
         <div class="space-y-2">
             <StandingsSummary

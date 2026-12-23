@@ -8,8 +8,10 @@ use App\Http\Controllers\InvitationLinkController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MonthlyPrizeController;
+use App\Http\Controllers\MonthResultController;
 use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
+use App\Http\Middleware\CloseEndedMonths;
 use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -36,11 +38,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('household')
         ->name('household.overdueBonus');
 
-    Route::middleware(EnsureUserHasHousehold::class)->group(function () {
+    Route::middleware([EnsureUserHasHousehold::class, CloseEndedMonths::class])->group(function () {
         // Hoje, the home screen.
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
         Route::get('leaderboard', LeaderboardController::class)->name('leaderboard');
+        Route::get('leaderboard/months', [MonthResultController::class, 'index'])->name('results');
+        Route::post('results/{result}/dismissal', [MonthResultController::class, 'dismiss'])
+            ->whereNumber('result')
+            ->name('result.dismiss');
         // The month is part of the address, for example `2027-01`.
         Route::put('prizes/{month}', [MonthlyPrizeController::class, 'update'])
             ->where('month', '\d{4}-(0[1-9]|1[0-2])')

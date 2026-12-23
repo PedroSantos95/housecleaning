@@ -10,7 +10,10 @@ use Illuminate\Support\Str;
 /**
  * Who is ahead in a month of the household. Every screen that needs positions
  * or the members with the most points reads them here. Nothing is stored: the
- * points are sums over the records of the month.
+ * points are sums over the records of the month. `MonthCloser` copies them
+ * when the month ends, so read a past month from its `MonthResult`.
+ *
+ * @phpstan-type Standing array{id: int, name: string, color: string, emoji: string|null, points: int, position: int, isLeader: bool, isRemoved: bool}
  */
 class Leaderboard
 {
@@ -20,11 +23,18 @@ class Leaderboard
      * a position, and the next one skips the places they take: 1, 2, 2, 4. All
      * members tied at the top lead. Nobody leads a month without points.
      *
+     * A month that ended has the members it ended with. Who joined or left
+     * after it makes no difference, however late it is asked for.
+     *
      * @param  CarbonInterface  $month  Any day of the month, in the timezone of the household.
-     * @return list<array{id: int, name: string, color: string, emoji: string|null, points: int, position: int, isLeader: bool, isRemoved: bool}>
+     * @return list<Standing>
      */
     public static function standings(Household $household, CarbonInterface $month): array
     {
+        // An instant to compare with stored times.
+        $end = $month->toImmutable()->shiftTimezone($household->timezone)->startOfMonth()->addMonth();
+        $wasRemoved = fn (Member $member): bool => $member->removed_at?->lessThan($end) ?? false;
+
         $points = CompletionReport::pointsByMember(
             $household,
             $month->toImmutable()->startOfMonth(),
@@ -32,7 +42,8 @@ class Leaderboard
         );
 
         $members = $household->members()->get()
-            ->filter(fn (Member $member): bool => $member->removed_at === null || isset($points[$member->id]))
+            ->filter(fn (Member $member): bool => isset($points[$member->id])
+                || (! $wasRemoved($member) && ! $member->created_at?->greaterThanOrEqualTo($end)))
             ->sortBy(fn (Member $member): array => [
                 -($points[$member->id] ?? 0),
                 Str::lower(Str::ascii($member->name)),
@@ -56,7 +67,7 @@ class Leaderboard
                     ? $previous['position']
                     : count($standings) + 1,
                 'isLeader' => $earned > 0 && $earned === $top,
-                'isRemoved' => $member->removed_at !== null,
+                'isRemoved' => $wasRemoved($member),
             ];
         }
 

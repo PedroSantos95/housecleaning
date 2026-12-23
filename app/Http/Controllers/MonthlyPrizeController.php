@@ -26,16 +26,18 @@ class MonthlyPrizeController extends Controller
         $household = $member->household;
         $day = CarbonImmutable::parse("{$month}-01", $household->timezone);
 
-        if (! HouseholdTime::isMonthOpen($household, $day) && ! $day->equalTo(HouseholdTime::nextMonth($household))) {
-            throw ValidationException::withMessages(['description' => __('prize.month_not_open')]);
-        }
+        $household->changeMonth(function () use ($request, $member, $household, $day): void {
+            if (! HouseholdTime::isMonthOpen($household, $day) && ! $day->equalTo(HouseholdTime::nextMonth($household))) {
+                throw ValidationException::withMessages(['description' => __('prize.month_not_open')]);
+            }
 
-        // The unique index settles two requests that arrive together: the
-        // second one finds the prize of the first and changes it.
-        MonthlyPrize::query()->updateOrCreate(
-            ['month' => MonthlyPrize::monthKey($day)],
-            ['description' => $request->description(), 'updated_by_member_id' => $member->id],
-        );
+            // The unique index settles two requests that arrive together: the
+            // second one finds the prize of the first and changes it.
+            MonthlyPrize::query()->updateOrCreate(
+                ['month' => MonthlyPrize::monthKey($day)],
+                ['description' => $request->description(), 'updated_by_member_id' => $member->id],
+            );
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('prize.saved')]);
 

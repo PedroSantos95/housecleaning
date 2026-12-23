@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Household;
+use App\Models\MonthlyPrize;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -52,13 +53,19 @@ class HouseholdTime
 
     /**
      * Whether the month of a day still takes changes, such as adding and
-     * removing records. Only the current one does. Every rule about closed
-     * months asks here.
+     * removing records. Only the current one does, and not when it already
+     * has a result, which a server with a slow clock could find. A month that
+     * ended is not open, also before `MonthCloser` gets to it. Every rule
+     * about closed months asks here.
+     *
+     * Before a write, ask inside the lock of the household. Otherwise the
+     * month can close between the answer and the write.
      *
      * @param  CarbonInterface  $day  A day in the timezone of the household.
      */
     public static function isMonthOpen(Household $household, CarbonInterface $day): bool
     {
-        return $day->format('Y-m') === self::thisMonth($household)->format('Y-m');
+        return $day->format('Y-m') === self::thisMonth($household)->format('Y-m')
+            && $household->monthResults()->where('month', MonthlyPrize::monthKey($day))->doesntExist();
     }
 }
