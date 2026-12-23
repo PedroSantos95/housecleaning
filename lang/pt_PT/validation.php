@@ -170,6 +170,7 @@ return [
         'password' => 'palavra-passe',
         'password_confirmation' => 'confirmação da palavra-passe',
         'points' => 'pontos',
+        'reason' => 'motivo',
         'recovery_code' => 'código de recuperação',
     ],
 

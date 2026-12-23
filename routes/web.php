@@ -6,6 +6,7 @@ use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
 use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Support\Facades\Auth;
@@ -51,6 +52,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('reactivate', [TaskController::class, 'reactivate'])->name('task.reactivate');
             Route::delete('/', [TaskController::class, 'destroy'])->name('task.destroy');
             Route::post('completions', [CompletionController::class, 'store'])->name('completion.store');
+            Route::post('proposals', [PointsProposalController::class, 'store'])->name('proposal.store');
+        });
+
+        Route::get('proposals', [PointsProposalController::class, 'index'])->name('proposals');
+        Route::prefix('proposals/{proposal}')->whereNumber('proposal')->group(function () {
+            Route::patch('accept', [PointsProposalController::class, 'accept'])->name('proposal.accept');
+            Route::patch('decline', [PointsProposalController::class, 'decline'])->name('proposal.decline');
         });
 
         Route::get('completions', [CompletionController::class, 'index'])->name('completions');

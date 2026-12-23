@@ -18,6 +18,26 @@ export type ListedTask = Task & {
     next_due_on: string;
 };
 
+/** An active task in Tarefas, with the open proposal of the signed-in member. */
+export type ActiveTask = ListedTask & {
+    own_proposal: Pick<PointsProposal, 'points' | 'reason'> | null;
+};
+
+/** Other points for a task. The status is a case of `App\Enums\ProposalStatus`. */
+export type PointsProposal = {
+    id: number;
+    points: number;
+    reason: string | null;
+    status: 'open' | 'accepted' | 'declined' | 'closed';
+    task_name: string;
+    task_emoji: string | null;
+    /** What the task is worth now. */
+    task_points: number;
+    member_name: string;
+    decided_by_name: string | null;
+    decided_on: string | null;
+};
+
 /** A task in Hoje. */
 export type DueTask = Pick<
     ListedTask,

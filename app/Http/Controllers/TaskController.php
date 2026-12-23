@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AddStarterTasks;
+use App\Enums\ProposalStatus;
 use App\Http\Requests\TaskRequest;
 use App\Models\Household;
+use App\Models\PointsProposal;
 use App\Models\Task;
 use App\Support\CompletionReport;
 use App\Support\CompletionService;
@@ -13,7 +15,6 @@ use App\Support\HouseholdTime;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -37,10 +38,17 @@ class TaskController extends Controller
             ->get()
             ->sortBy(fn (Task $task): string => Str::lower(Str::ascii($task->name)));
 
+        $proposals = PointsProposal::query()->open()->get();
+        $own = $proposals->where('member_id', $member->id)->keyBy('task_id');
+
         return Inertia::render('tasks/Index', [
-            'tasks' => $this->present($tasks->where('active', true), $today),
+            'tasks' => array_map(fn (array $task): array => [
+                ...$task,
+                'own_proposal' => $own->get($task['id'])?->only(['points', 'reason']),
+            ], $this->present($tasks->where('active', true), $today)),
             'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false), $today) : [],
             'canManage' => $canManage,
+            'openProposals' => $proposals->count(),
             'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
             'members' => CompletionService::membersToChoose($member),
@@ -106,11 +114,20 @@ class TaskController extends Controller
         return $this->done('success', __('task.updated'));
     }
 
-    public function deactivate(Task $task): RedirectResponse
+    /**
+     * Take a task off the lists. Its open proposals are closed with it.
+     */
+    public function deactivate(Task $task, CurrentHousehold $current): RedirectResponse
     {
         Gate::authorize('update', $task);
 
-        $task->update(['active' => false]);
+        $task->household->changeTasks(function () use ($task, $current): void {
+            $task->update(['active' => false]);
+
+            PointsProposal::query()->open()
+                ->where('task_id', $task->id)
+                ->update(PointsProposal::decision(ProposalStatus::Closed, $current->member()));
+        });
 
         return $this->done('success', __('task.deactivated', ['name' => $task->name]));
     }
@@ -134,14 +151,19 @@ class TaskController extends Controller
 
     /**
      * Delete a task nobody has a record of. The foreign key of the records
-     * refuses the others, also when one is made at the same moment.
+     * refuses the others, also when one is made at the same moment. Proposals
+     * for its points are not records, so they go with it.
      */
     public function destroy(Task $task): RedirectResponse
     {
         Gate::authorize('delete', $task);
 
         try {
-            DB::transaction(fn () => $task->delete());
+            $task->household->changeTasks(function () use ($task): void {
+                PointsProposal::query()->where('task_id', $task->id)->delete();
+
+                $task->delete();
+            });
         } catch (QueryException $exception) {
             // SQLSTATE class 23 is an integrity constraint violation.
             throw_unless(str_starts_with((string) $exception->getCode(), '23'), $exception);
@@ -166,7 +188,7 @@ class TaskController extends Controller
 
     /**
      * @param  Collection<int, Task>  $tasks
-     * @return list<array<string, mixed>>
+     * @return list<array{id: int, ...<string, mixed>}>
      */
     private function present(Collection $tasks, string $today): array
     {

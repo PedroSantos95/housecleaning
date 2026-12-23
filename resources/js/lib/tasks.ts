@@ -1,6 +1,7 @@
 import type {
     ListedCompletion,
     ListedTask,
+    PointsProposal,
     Task,
     TaskInterval,
 } from '@/types/task';
@@ -143,4 +144,28 @@ export function describeDue(nextDueOn: string, today: string): string {
             day: formatDay(nextDueOn),
         },
     );
+}
+
+/**
+ * How a proposal ended, for example «Aceite por Pedro · 05/01/2027». Empty
+ * while it is open.
+ */
+export function describeOutcome(
+    proposal: Pick<PointsProposal, 'status' | 'decided_by_name' | 'decided_on'>,
+): string {
+    if (proposal.status === 'open') {
+        return '';
+    }
+
+    const outcome = t(`proposal.${proposal.status}`);
+    const day = formatDay(proposal.decided_on ?? '');
+
+    // A closed one was not decided by anyone.
+    return proposal.status === 'closed' || proposal.decided_by_name === null
+        ? t('proposal.outcome', { outcome, day })
+        : t('proposal.outcome_by', {
+              outcome,
+              name: proposal.decided_by_name,
+              day,
+          });
 }

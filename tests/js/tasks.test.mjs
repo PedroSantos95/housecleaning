@@ -4,6 +4,7 @@ import {
     describeDue,
     describeDueDistance,
     describeLastDone,
+    describeOutcome,
     describePastDay,
     describeRecord,
     formatPoints,
@@ -108,4 +109,17 @@ await test('a task says when it is due', () => {
     assert.equal(describe('2027-01-05'), 'Por fazer hoje');
     assert.equal(describe('2026-12-31'), 'Por fazer desde 31/12/2026');
     assert.equal(describe('2027-01-12'), 'Próxima vez a 12/01/2027');
+});
+
+await test('a proposal says how it ended, by whom and when', () => {
+    const describe = (status, decided_by_name = 'Pedro') =>
+        describeOutcome({ status, decided_by_name, decided_on: '2027-01-05' });
+
+    assert.equal(describe('accepted'), 'Aceite por Pedro · 05/01/2027');
+    assert.equal(describe('declined'), 'Recusada por Pedro · 05/01/2027');
+    assert.equal(
+        describe('closed'),
+        'Fechada, porque a tarefa foi desativada · 05/01/2027',
+    );
+    assert.equal(describe('open'), '');
 });

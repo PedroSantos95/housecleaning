@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from '@lucide/vue';
+import {
+    EllipsisVertical,
+    Eye,
+    EyeOff,
+    Pencil,
+    Scale,
+    Trash2,
+} from '@lucide/vue';
 import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +33,7 @@ defineProps<{
 
 const emit = defineEmits<{
     delete: [task: Task];
+    propose: [task: Task];
 }>();
 </script>
 
@@ -75,7 +83,8 @@ const emit = defineEmits<{
                 :earlier-days="earlierDays"
                 :done-by="doneBy"
             />
-            <DropdownMenu v-if="canManage">
+            <!-- The admin changes the points instead of proposing them. -->
+            <DropdownMenu v-if="canManage || !inactive">
                 <DropdownMenuTrigger as-child>
                     <Button
                         variant="ghost"
@@ -86,7 +95,17 @@ const emit = defineEmits<{
                         <EllipsisVertical />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent v-if="!canManage" align="end">
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        data-test="propose-points"
+                        @select="emit('propose', task)"
+                    >
+                        <Scale />
+                        {{ t('proposal.propose') }}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+                <DropdownMenuContent v-else align="end">
                     <DropdownMenuItem
                         class="min-h-11"
                         @select="router.visit(edit(task.id))"
