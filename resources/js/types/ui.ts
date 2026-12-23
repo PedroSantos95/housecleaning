@@ -5,7 +5,7 @@ export type ResolvedAppearance = 'light' | 'dark';
 
 export type AppVariant = 'header' | 'sidebar';
 
-/** Something to celebrate for a moment, from the `celebration` flash. */
+/** Something to celebrate for a moment, from the `celebration` or `badges` flash. */
 export type Celebration = {
     /** Of the member it is about. */
     color: MemberColor;

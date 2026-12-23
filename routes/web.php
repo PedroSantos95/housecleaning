@@ -13,6 +13,7 @@ use App\Http\Controllers\MonthResultController;
 use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WebManifestController;
+use App\Http\Middleware\AnnounceBadges;
 use App\Http\Middleware\CloseEndedMonths;
 use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +44,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('household')
         ->name('household.overdueBonus');
 
-    Route::middleware([EnsureUserHasHousehold::class, CloseEndedMonths::class])->group(function () {
+    // Closing a month can earn a badge, so announcing comes after it.
+    Route::middleware([EnsureUserHasHousehold::class, CloseEndedMonths::class, AnnounceBadges::class])->group(function () {
         // Hoje, the home screen.
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         // Without a month it is this one. Another is for example `2027-01`.

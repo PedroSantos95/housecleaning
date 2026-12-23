@@ -93,7 +93,8 @@ class CompletionService
     }
 
     /**
-     * Record that a task was done, and give its points and any bonus.
+     * Record that a task was done, and give its points and any bonus. It also
+     * awards the badges it earns, which `AnnounceBadges` shows.
      *
      * The key names one press of the button. A repeated request with the same
      * key returns the record of the first one, even if it was undone since, so
@@ -154,19 +155,23 @@ class CompletionService
 
             // When two equal requests arrive together, the unique index refuses
             // the second and this returns the record of the first.
-            return $completions->createOrFirst($key, [
+            $completion = $completions->createOrFirst($key, [
                 'member_id' => $member->id,
                 'task_name' => $task->name,
                 'points' => $task->points + $bonus,
                 'bonus_points' => $bonus,
                 'done_on' => $day,
             ]);
+
+            Badges::award($member);
+
+            return $completion;
         });
     }
 
     /**
      * Take back a record of an open month. It then counts nowhere, and cannot
-     * be restored. Removing it again changes nothing.
+     * be restored. Removing it again changes nothing. Badges it earned stay.
      *
      * @throws ValidationException
      */

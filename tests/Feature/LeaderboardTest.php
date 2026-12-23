@@ -109,6 +109,8 @@ class LeaderboardTest extends TestCase
                     ['id' => $this->bathroom->id, 'name' => 'Limpar a casa de banho', 'emoji' => null, 'count' => 1, 'points' => 11],
                     ['id' => $this->dishes->id, 'name' => 'Lavar a loiça', 'emoji' => '🍽️', 'count' => 2, 'points' => 6],
                 ],
+                'streak' => 1,
+                'badges' => [],
             ])
             ->where('standings.1.tasks.0.count', 1)
             ->where('standings.2.tasks', []));

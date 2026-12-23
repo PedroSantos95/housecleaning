@@ -32,6 +32,11 @@ export function formatTimes(count: number): string {
         : t('leaderboard.times_other', { count });
 }
 
+/** How long a streak is, for example «5 dias». */
+export function formatStreak(count: number): string {
+    return count === 1 ? t('streak.one') : t('streak.other', { count });
+}
+
 /** How many days the month still has after today. */
 export function describeDaysLeft(today: string): string {
     const count = daysLeftInMonth(today);

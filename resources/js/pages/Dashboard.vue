@@ -8,6 +8,7 @@ import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
 import MonthResultCard from '@/components/MonthResultCard.vue';
+import OwnStreak from '@/components/OwnStreak.vue';
 import SetPrizeButton from '@/components/SetPrizeButton.vue';
 import StandingsSummary from '@/components/StandingsSummary.vue';
 import TaskRow from '@/components/TaskRow.vue';
@@ -36,6 +37,8 @@ const props = defineProps<{
     today: string;
     /** The days before today that take records. */
     earlierDays: string[];
+    /** Days in a row with records of the viewer, up to today or yesterday. */
+    streak: number;
     /** How last month ended, on the first days and until it is dismissed. */
     lastResult: MonthResult | null;
     /** The places of the members this month, in order. */
@@ -104,6 +107,7 @@ function ignoreStrayTap(event: MouseEvent): void {
                 t('today.go_to_tasks')
             }}</Link>
         </Button>
+        <OwnStreak class="mt-6 justify-center" :streak="streak" />
         <MonthResultCard v-if="lastResult" class="mt-6" :result="lastResult" />
         <!-- Records still count after the last task is deactivated. -->
         <StandingsSummary
@@ -134,11 +138,14 @@ function ignoreStrayTap(event: MouseEvent): void {
         class="max-w-2xl space-y-6 px-4 py-6"
         @click.capture="ignoreStrayTap"
     >
-        <Heading
-            class="mb-6!"
-            :title="t('nav.today')"
-            :description="formatDay(today)"
-        />
+        <div class="space-y-2">
+            <Heading
+                class="mb-0!"
+                :title="t('nav.today')"
+                :description="formatDay(today)"
+            />
+            <OwnStreak :streak="streak" />
+        </div>
 
         <MonthResultCard v-if="lastResult" :result="lastResult" />
 

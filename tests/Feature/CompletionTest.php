@@ -276,6 +276,8 @@ class CompletionTest extends TestCase
             return count(DB::getQueryLog());
         };
         $this->actingAs($this->ana->user)->mark($this->dishes);
+        // The first page after it also announces a badge.
+        $this->get(route('tasks'));
         $before = $count();
 
         foreach (range(1, 4) as $number) {

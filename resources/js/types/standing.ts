@@ -22,4 +22,19 @@ export type DoneTask = {
     points: number;
 };
 
-export type ListedStanding = Standing & { tasks: DoneTask[] };
+/** A badge of a member, from `App\Support\Badges`. */
+export type EarnedBadge = {
+    key: string;
+    emoji: string;
+    name: string;
+    description: string;
+    /** A day in the household, such as `2027-01-05`. */
+    earned_on: string;
+};
+
+export type ListedStanding = Standing & {
+    tasks: DoneTask[];
+    /** Days in a row with records, up to today or yesterday. */
+    streak: number;
+    badges: EarnedBadge[];
+};

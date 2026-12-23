@@ -118,6 +118,16 @@ class Household extends Model
     }
 
     /**
+     * The badges of its members, whoever is signed in.
+     *
+     * @return HasMany<MemberBadge, $this>
+     */
+    public function badges(): HasMany
+    {
+        return $this->hasMany(MemberBadge::class)->withoutGlobalScope(HouseholdScope::class);
+    }
+
+    /**
      * Run a change to the members while no other one runs, so that the limit,
      * the colours and the names are checked against the final list.
      *

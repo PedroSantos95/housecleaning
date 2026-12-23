@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Household;
+use App\Models\Member;
 use App\Models\MonthlyPrize;
 use App\Models\MonthResult;
 use Carbon\CarbonImmutable;
@@ -11,9 +12,9 @@ use Throwable;
 
 /**
  * Closes the months of a household that ended: stores the final standings and
- * the prize of each one as its `MonthResult`. The command `months:close` and
- * the middleware `CloseEndedMonths` both come here, so this is the one place
- * that decides when a month closes.
+ * the prize of each one as its `MonthResult`, and awards the badges that come
+ * with it. The command `months:close` and the middleware `CloseEndedMonths`
+ * both come here, so this is the one place that decides when a month closes.
  */
 class MonthCloser
 {
@@ -37,6 +38,13 @@ class MonthCloser
 
             foreach ($months as $month) {
                 $this->store($household, $month);
+            }
+
+            // Everyone, because a removed member can win too.
+            if ($months !== []) {
+                $household->members()->get()->each(
+                    fn (Member $member) => Badges::award($member->setRelation('household', $household)),
+                );
             }
 
             return count($months);

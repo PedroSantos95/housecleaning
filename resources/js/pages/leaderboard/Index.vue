@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { ChevronDown, Crown, Trophy } from '@lucide/vue';
+import { ChevronDown, Crown, Flame, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import MonthlyPrizeCard from '@/components/MonthlyPrizeCard.vue';
@@ -14,11 +14,12 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { getInitials } from '@/composables/useInitials';
-import { formatMonth } from '@/lib/dates';
+import { formatDay, formatMonth } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { memberColorClasses } from '@/lib/memberColors';
 import {
     describeDaysLeft,
+    formatStreak,
     formatTaskCount,
     formatTimes,
     hasPoints,
@@ -132,6 +133,31 @@ function countOf(done: DoneTask[]): number {
                             class="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground"
                         >
                             {{ formatTaskCount(countOf(standing.tasks)) }}
+                            <span
+                                v-if="standing.streak > 0"
+                                class="inline-flex items-center gap-1 whitespace-nowrap"
+                                data-test="streak"
+                            >
+                                <Flame
+                                    class="size-3.5 shrink-0"
+                                    aria-hidden="true"
+                                />
+                                <span class="sr-only">{{
+                                    t('streak.label')
+                                }}</span>
+                                {{ formatStreak(standing.streak) }}
+                            </span>
+                            <!-- Opening the row gives their names. -->
+                            <span
+                                v-if="standing.badges.length > 0"
+                                aria-hidden="true"
+                                data-test="badge-emojis"
+                                >{{
+                                    standing.badges
+                                        .map(({ emoji }) => emoji)
+                                        .join(' ')
+                                }}</span
+                            >
                             <Badge v-if="standing.isLeader" data-test="leader">
                                 <Crown aria-hidden="true" />
                                 {{ t('leaderboard.leader') }}
@@ -170,6 +196,38 @@ function countOf(done: DoneTask[]): number {
                     <p v-else class="px-3 py-4 text-sm text-muted-foreground">
                         {{ t('leaderboard.nothing_done') }}
                     </p>
+                    <section
+                        v-if="standing.badges.length > 0"
+                        class="border-t px-3 py-3 text-sm"
+                        data-test="badges"
+                    >
+                        <h3 class="font-medium">{{ t('badge.title') }}</h3>
+                        <ul class="mt-2 space-y-3">
+                            <li
+                                v-for="badge in standing.badges"
+                                :key="badge.key"
+                                class="flex gap-2"
+                                data-test="badge"
+                            >
+                                <span
+                                    class="w-7 shrink-0 text-center text-xl"
+                                    aria-hidden="true"
+                                    >{{ badge.emoji }}</span
+                                >
+                                <div class="min-w-0">
+                                    <p class="font-medium">{{ badge.name }}</p>
+                                    <p class="text-muted-foreground">
+                                        {{ badge.description }}
+                                        {{
+                                            t('badge.earned_on', {
+                                                day: formatDay(badge.earned_on),
+                                            })
+                                        }}.
+                                    </p>
+                                </div>
+                            </li>
+                        </ul>
+                    </section>
                 </CollapsibleContent>
             </Collapsible>
         </ol>

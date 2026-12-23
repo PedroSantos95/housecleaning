@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
         flashDataType: {
             toast?: FlashToast;
             celebration?: Celebration;
+            /** The badges the signed-in member just earned, all in one. */
+            badges?: Celebration;
             invitationUrl?: string;
             invitationFor?: string | null;
         };

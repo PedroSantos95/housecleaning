@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     describeDaysLeft,
+    formatStreak,
     formatTaskCount,
     formatTimes,
     hasPoints,
@@ -28,6 +29,8 @@ await test('a month has points once somebody leads', () => {
 await test('counts are singular only for one', () => {
     assert.equal(formatTaskCount(0), '0 tarefas feitas');
     assert.equal(formatTaskCount(1), '1 tarefa feita');
+    assert.equal(formatStreak(1), '1 dia');
+    assert.equal(formatStreak(7), '7 dias');
     assert.equal(formatTimes(1), '1 vez');
     assert.equal(formatTimes(3), '3 vezes');
 });

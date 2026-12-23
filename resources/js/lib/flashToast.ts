@@ -14,8 +14,15 @@ export function initializeFlashToast(): void {
         const data = flash?.toast as FlashToast | undefined;
         const celebration = flash?.celebration as Celebration | undefined;
 
+        const badges = flash?.badges as Celebration | undefined;
+
+        // The points come first. A badge waits while they are a big one.
         if (celebration) {
             celebrate(celebration);
+        }
+
+        if (badges) {
+            celebrate(badges);
         }
 
         if (!data) {

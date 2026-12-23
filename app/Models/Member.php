@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\MemberColor;
 use App\Enums\MemberRole;
+use App\Models\Scopes\HouseholdScope;
 use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -47,6 +49,24 @@ class Member extends HouseholdOwnedModel
                 $member->dismissed_month = null;
             }
         });
+
+        // The badges stay with the place, like its records. The ones that
+        // still wait were earned by somebody else, so nobody hears of them.
+        static::updated(function (self $member): void {
+            if ($member->wasChanged('user_id')) {
+                $member->badges()->whereNull('announced_at')->update(['announced_at' => now()]);
+            }
+        });
+    }
+
+    /**
+     * What this member earned, whoever is signed in.
+     *
+     * @return HasMany<MemberBadge, $this>
+     */
+    public function badges(): HasMany
+    {
+        return $this->hasMany(MemberBadge::class)->withoutGlobalScope(HouseholdScope::class);
     }
 
     /**

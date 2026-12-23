@@ -15,6 +15,24 @@ await test('a celebration ends by itself, and one for a task before 1.5 seconds'
     assert.deepEqual(shown(), []);
 });
 
+await test('big ones play one after the other and a small one does not wait', (context) => {
+    context.mock.timers.enable({ apis: ['setTimeout'] });
+    const badge = { ...lead, highlight: '🔥' };
+
+    celebrate(lead);
+    celebrate(badge);
+    celebrate({ ...badge, highlight: '🏆' });
+    celebrate(task);
+    assert.deepEqual(shown(), ['+3', '+8']);
+
+    context.mock.timers.tick(2500);
+    assert.deepEqual(shown(), ['🔥']);
+    context.mock.timers.tick(2500);
+    assert.deepEqual(shown(), ['🏆']);
+    context.mock.timers.tick(2500);
+    assert.deepEqual(shown(), []);
+});
+
 await test('a quick second one plays beside the first', (context) => {
     context.mock.timers.enable({ apis: ['setTimeout'] });
 

@@ -10,6 +10,7 @@ use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\HouseholdTime;
 use App\Support\Leaderboard;
+use App\Support\Streaks;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,6 +40,7 @@ class DashboardController extends Controller
             'canManage' => Gate::allows('create', Task::class),
             'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
+            'streak' => Streaks::current($household, $member)[$member->id] ?? 0,
             'lastResult' => MonthResult::toAnnounce($member)?->present(),
             'standings' => Leaderboard::standings($household, $day),
             'prize' => MonthlyPrize::present($household, $day),
