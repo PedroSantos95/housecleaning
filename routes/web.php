@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
+use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
@@ -38,7 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Hoje, the home screen.
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
-        Route::inertia('leaderboard', 'leaderboard/Index')->name('leaderboard');
+        Route::get('leaderboard', LeaderboardController::class)->name('leaderboard');
         Route::get('household', [HouseholdController::class, 'show'])->name('household.show');
 
         Route::get('tasks', [TaskController::class, 'index'])->name('tasks');

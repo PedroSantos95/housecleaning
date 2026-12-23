@@ -48,6 +48,25 @@ export function weekdayOf(day: string): string {
     }).format(new Date(day));
 }
 
+/** How many days the month of a day has after it. Zero on the last one. */
+export function daysLeftInMonth(day: string): number {
+    const [year, month, date] = day.split('-').map(Number);
+
+    // Day 0 of the next month is the last one of this month.
+    return new Date(Date.UTC(year, month, 0)).getUTCDate() - date;
+}
+
+/** The month of a day, for example `Janeiro de 2027`. */
+export function formatMonth(day: string): string {
+    const month = new Intl.DateTimeFormat('pt-PT', {
+        timeZone: 'UTC',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(day));
+
+    return month.charAt(0).toUpperCase() + month.slice(1);
+}
+
 /** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
 export function formatDay(day: string): string {
     return day.split('-').reverse().join('/');

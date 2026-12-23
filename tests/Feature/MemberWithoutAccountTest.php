@@ -87,6 +87,7 @@ class MemberWithoutAccountTest extends TestCase
         $this->assertSame('érica', $this->rui->refresh()->name);
 
         // Other households and removed members do not hold a name.
+        $this->other->update(['name' => 'Sara']);
         $this->actingAs($this->other->user)->post(route('member.store'), ['name' => 'Érica'])->assertSessionHasNoErrors();
         $this->actingAs($this->admin->user)->delete(route('member.destroy', $this->rui));
         $this->post(route('member.store'), ['name' => 'Érica'])->assertSessionHasNoErrors();

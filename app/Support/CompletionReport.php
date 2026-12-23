@@ -92,6 +92,46 @@ class CompletionReport
     }
 
     /**
+     * What each member did in a period, by member id: each task with how many
+     * times and the points it brought, bonus included, with the most points
+     * first. A task has the name of its latest record. Members without
+     * completions are left out.
+     *
+     * @return array<int, list<array{id: int, name: string, emoji: string|null, count: int, points: int}>>
+     */
+    public static function tasksByMember(Household $household, CarbonInterface $from, CarbonInterface $to): array
+    {
+        $rows = $household->completions()
+            ->whereBetween('done_on', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('member_id', 'task_id')
+            ->selectRaw('member_id, task_id, count(*) as times, sum(points) as points, max(id) as last_id')
+            ->toBase()
+            ->get();
+
+        $names = $household->completions()->whereKey($rows->pluck('last_id'))->pluck('task_name', 'id');
+        $emojis = $household->tasks()->whereKey($rows->pluck('task_id'))->pluck('emoji', 'id');
+
+        $tasks = $rows
+            ->map(fn (object $row): array => [
+                'member_id' => (int) $row->member_id,
+                'id' => (int) $row->task_id,
+                'name' => (string) $names[$row->last_id],
+                'emoji' => $emojis[$row->task_id],
+                'count' => (int) $row->times,
+                'points' => (int) $row->points,
+            ])
+            ->sortBy(fn (array $task): array => [-$task['points'], Str::lower(Str::ascii($task['name'])), $task['id']]);
+
+        $byMember = [];
+
+        foreach ($tasks as ['member_id' => $memberId, 'id' => $id, 'name' => $name, 'emoji' => $emoji, 'count' => $count, 'points' => $points]) {
+            $byMember[$memberId][] = compact('id', 'name', 'emoji', 'count', 'points');
+        }
+
+        return $byMember;
+    }
+
+    /**
      * The points each member earned on each day of a period, by day and then
      * by member id. A day without completions is left out.
      *

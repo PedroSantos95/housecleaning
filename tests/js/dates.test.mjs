@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     dayOf,
+    daysLeftInMonth,
     formatDay,
+    formatMonth,
     thisMonth,
     timeOf,
     today,
@@ -32,6 +34,15 @@ await test('today and this month follow the household timezone', (context) => {
 
 await test('days are shown as dd/mm/aaaa', () => {
     assert.equal(formatDay('2027-01-05'), '05/01/2027');
+});
+
+await test('a month has its name and the days it has left', () => {
+    assert.equal(formatMonth('2027-01-31'), 'Janeiro de 2027');
+    assert.equal(daysLeftInMonth('2027-01-01'), 30);
+    assert.equal(daysLeftInMonth('2027-01-31'), 0);
+    assert.equal(daysLeftInMonth('2027-02-27'), 1);
+    assert.equal(daysLeftInMonth('2028-02-28'), 1);
+    assert.equal(daysLeftInMonth('2027-12-30'), 1);
 });
 
 await test('the time of day follows the household timezone', () => {

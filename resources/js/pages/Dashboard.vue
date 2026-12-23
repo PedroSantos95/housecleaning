@@ -6,14 +6,16 @@ import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
+import StandingsSummary from '@/components/StandingsSummary.vue';
 import TaskRow from '@/components/TaskRow.vue';
 import { Button } from '@/components/ui/button';
 import { useDoneBy } from '@/composables/useDoneBy';
 import { formatDay } from '@/lib/dates';
 import { t } from '@/lib/i18n';
+import { hasPoints } from '@/lib/standings';
 import { describeDueDistance } from '@/lib/tasks';
 import { completions, dashboard, tasks } from '@/routes';
-import type { DueGroups, MemberChoice } from '@/types';
+import type { DueGroups, MemberChoice, Standing } from '@/types';
 
 const props = defineProps<{
     groups: DueGroups;
@@ -24,6 +26,8 @@ const props = defineProps<{
     today: string;
     /** The days before today that take records. */
     earlierDays: string[];
+    /** The places of the members this month, in order. */
+    standings: Standing[];
     /** The people the admin can record for. Empty for anyone else. */
     members: MemberChoice[];
 }>();
@@ -83,6 +87,12 @@ function ignoreStrayTap(event: MouseEvent): void {
                 t('today.go_to_tasks')
             }}</Link>
         </Button>
+        <!-- Records still count after the last task is deactivated. -->
+        <StandingsSummary
+            v-if="hasPoints(standings)"
+            class="mt-6"
+            :standings="standings"
+        />
     </EmptyPage>
 
     <div
@@ -95,6 +105,8 @@ function ignoreStrayTap(event: MouseEvent): void {
             :title="t('nav.today')"
             :description="formatDay(today)"
         />
+
+        <StandingsSummary :standings="standings" />
 
         <DoneByPicker v-if="sections.length > 0" :members="members" />
 

@@ -7,6 +7,7 @@ use App\Support\CompletionReport;
 use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\HouseholdTime;
+use App\Support\Leaderboard;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,7 +21,8 @@ class DashboardController extends Controller
     {
         $member = $current->member() ?? abort(404);
         $household = $member->household;
-        $today = HouseholdTime::today($household)->toDateString();
+        $day = HouseholdTime::today($household);
+        $today = $day->toDateString();
 
         return Inertia::render('Dashboard', [
             'groups' => array_map(
@@ -35,6 +37,7 @@ class DashboardController extends Controller
             'canManage' => Gate::allows('create', Task::class),
             'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
+            'standings' => Leaderboard::standings($household, $day),
             'members' => CompletionService::membersToChoose($member),
         ]);
     }
