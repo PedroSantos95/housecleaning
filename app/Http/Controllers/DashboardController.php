@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\MonthlyPrize;
 use App\Models\Task;
 use App\Support\CompletionReport;
 use App\Support\CompletionService;
@@ -38,6 +39,8 @@ class DashboardController extends Controller
             'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
             'standings' => Leaderboard::standings($household, $day),
+            'prize' => MonthlyPrize::present($household, $day),
+            'canSetPrize' => Gate::allows('create', MonthlyPrize::class),
             'members' => CompletionService::membersToChoose($member),
         ]);
     }

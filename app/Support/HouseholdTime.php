@@ -44,6 +44,12 @@ class HouseholdTime
         return CarbonImmutable::now($household->timezone)->startOfMonth();
     }
 
+    /** The start of the first day of the month after this one. */
+    public static function nextMonth(Household $household): CarbonImmutable
+    {
+        return self::thisMonth($household)->addMonth();
+    }
+
     /**
      * Whether the month of a day still takes changes, such as adding and
      * removing records. Only the current one does. Every rule about closed

@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
 use App\Http\Controllers\LeaderboardController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MonthlyPrizeController;
 use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
 use App\Http\Middleware\EnsureUserHasHousehold;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
         Route::get('leaderboard', LeaderboardController::class)->name('leaderboard');
+        // The month is part of the address, for example `2027-01`.
+        Route::put('prizes/{month}', [MonthlyPrizeController::class, 'update'])
+            ->where('month', '\d{4}-(0[1-9]|1[0-2])')
+            ->name('prize.update');
         Route::get('household', [HouseholdController::class, 'show'])->name('household.show');
 
         Route::get('tasks', [TaskController::class, 'index'])->name('tasks');

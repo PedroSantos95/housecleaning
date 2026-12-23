@@ -98,6 +98,16 @@ class Household extends Model
     }
 
     /**
+     * The prizes of this household, one for each month, whoever is signed in.
+     *
+     * @return HasMany<MonthlyPrize, $this>
+     */
+    public function prizes(): HasMany
+    {
+        return $this->hasMany(MonthlyPrize::class)->withoutGlobalScope(HouseholdScope::class);
+    }
+
+    /**
      * Run a change to the members while no other one runs, so that the limit,
      * the colours and the names are checked against the final list.
      *

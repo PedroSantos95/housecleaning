@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ListChecks, PartyPopper } from '@lucide/vue';
+import { Gift, ListChecks, PartyPopper } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
+import SetPrizeButton from '@/components/SetPrizeButton.vue';
 import StandingsSummary from '@/components/StandingsSummary.vue';
 import TaskRow from '@/components/TaskRow.vue';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { t } from '@/lib/i18n';
 import { hasPoints } from '@/lib/standings';
 import { describeDueDistance } from '@/lib/tasks';
 import { completions, dashboard, tasks } from '@/routes';
-import type { DueGroups, MemberChoice, Standing } from '@/types';
+import type { DueGroups, MemberChoice, MonthPrize, Standing } from '@/types';
 
 const props = defineProps<{
     groups: DueGroups;
@@ -28,6 +29,9 @@ const props = defineProps<{
     earlierDays: string[];
     /** The places of the members this month, in order. */
     standings: Standing[];
+    /** The prize of this month. */
+    prize: MonthPrize;
+    canSetPrize: boolean;
     /** The people the admin can record for. Empty for anyone else. */
     members: MemberChoice[];
 }>();
@@ -89,10 +93,21 @@ function ignoreStrayTap(event: MouseEvent): void {
         </Button>
         <!-- Records still count after the last task is deactivated. -->
         <StandingsSummary
-            v-if="hasPoints(standings)"
+            v-if="hasPoints(standings) || prize.description !== null"
             class="mt-6"
             :standings="standings"
+            :prize="prize.description"
         />
+        <SetPrizeButton
+            v-if="canSetPrize && prize.description === null"
+            :prize="prize"
+            variant="outline"
+            class="mt-3 h-11"
+            data-test="prize-prompt"
+        >
+            <Gift aria-hidden="true" />
+            {{ t('prize.set_month') }}
+        </SetPrizeButton>
     </EmptyPage>
 
     <div
@@ -106,7 +121,23 @@ function ignoreStrayTap(event: MouseEvent): void {
             :description="formatDay(today)"
         />
 
-        <StandingsSummary :standings="standings" />
+        <div class="space-y-2">
+            <StandingsSummary
+                :standings="standings"
+                :prize="prize.description"
+            />
+            <!-- Outside the summary, which is one link. -->
+            <SetPrizeButton
+                v-if="canSetPrize && prize.description === null"
+                :prize="prize"
+                variant="outline"
+                class="h-11 w-full"
+                data-test="prize-prompt"
+            >
+                <Gift aria-hidden="true" />
+                {{ t('prize.set_month') }}
+            </SetPrizeButton>
+        </div>
 
         <DoneByPicker v-if="sections.length > 0" :members="members" />
 

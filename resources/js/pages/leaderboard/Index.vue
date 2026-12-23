@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ChevronDown, Crown, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
+import MonthlyPrizeCard from '@/components/MonthlyPrizeCard.vue';
 import TaskRow from '@/components/TaskRow.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -24,11 +25,15 @@ import {
 } from '@/lib/standings';
 import { formatPoints } from '@/lib/tasks';
 import { leaderboard, tasks } from '@/routes';
-import type { DoneTask, ListedStanding } from '@/types';
+import type { DoneTask, ListedStanding, MonthPrize } from '@/types';
 
 const props = defineProps<{
     /** In the order to show. */
     standings: ListedStanding[];
+    prize: MonthPrize;
+    /** The prize of next month. Null for anyone but the admin. */
+    nextPrize: MonthPrize | null;
+    canSetPrize: boolean;
     /** The day in the household, which the server works out. */
     today: string;
 }>();
@@ -56,6 +61,12 @@ function countOf(done: DoneTask[]): number {
             class="mb-6!"
             :title="t('nav.leaderboard')"
             :description="`${formatMonth(today)} · ${describeDaysLeft(today)}`"
+        />
+
+        <MonthlyPrizeCard
+            :prize="prize"
+            :next-prize="nextPrize"
+            :can-set="canSetPrize"
         />
 
         <div

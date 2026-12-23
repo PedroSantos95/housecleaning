@@ -13,6 +13,7 @@
 - Create and remove completions only through `CompletionService`. Only the admin records for another member, through `CompletionPolicy::createForOthers()`. Ask `HouseholdTime::isMonthOpen()` whether a month still takes changes. Read due dates and points from `CompletionReport`. The README section "Completions" has the contract.
 - `CompletionService::bonusOn()` is the only place that works out the bonus of an overdue task. `Completion::points` is the total and already includes `bonus_points`, so never add them.
 - Read positions and leaders from `Leaderboard::standings()`, never from a stored position or a second ordering. It lists removed members in the months with their records. The README section "Leaderboard" has the rules.
+- Read the prize of a month through `MonthlyPrize::present()` and set it only through `MonthlyPrizeController`, for this month or the next. Do not send the one of next month to anyone but the admin. The README section "Prizes" has the rules.
 - Email members only through `$household->membersToRemind()` or an equal check for an account and a verified address. A new daily email saves its day under a unique index before sending, and its failures are logged with the member id only. The README section "Reminders" has the contract.
 - Store times in UTC. Day and month boundaries follow the household timezone, Europe/Lisbon by default. Use `HouseholdTime` and `lib/dates` for them.
 - Do not commit household data, keys or generated reports. Use synthetic fixtures in tests.

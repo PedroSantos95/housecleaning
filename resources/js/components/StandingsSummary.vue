@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronRight, Crown, Trophy } from '@lucide/vue';
+import { ChevronRight, Crown, Gift, Trophy } from '@lucide/vue';
 import { computed } from 'vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { getInitials } from '@/composables/useInitials';
@@ -12,10 +12,14 @@ import { leaderboard } from '@/routes';
 import type { Standing } from '@/types';
 
 /**
- * The first places of the month in one row, with the signed-in member. One
- * row keeps its height when places change, so the tasks below stay put.
+ * The first places of the month in one row, with the signed-in member, and
+ * the prize. One row keeps its height when places change, so the tasks below stay put.
  */
-const props = defineProps<{ standings: Standing[] }>();
+const props = defineProps<{
+    standings: Standing[];
+    /** What the winner gets, or null while the admin has not said. */
+    prize: string | null;
+}>();
 
 const page = usePage();
 const ownId = computed(() => page.props.auth.member?.id);
@@ -79,5 +83,15 @@ const shown = computed(() => summarize(props.standings, ownId.value));
         <span v-else class="mt-1 block text-sm text-muted-foreground">{{
             t('leaderboard.empty_title')
         }}</span>
+        <span
+            class="mt-3 flex items-start gap-2 border-t pt-3 text-sm"
+            :class="{ 'text-muted-foreground': prize === null }"
+            data-test="summary-prize"
+        >
+            <Gift class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span class="min-w-0 wrap-anywhere">{{
+                prize === null ? t('prize.none') : t('prize.label', { prize })
+            }}</span>
+        </span>
     </Link>
 </template>
