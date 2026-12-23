@@ -30,6 +30,7 @@ class TaskController extends Controller
     {
         $member = $current->member() ?? abort(404);
         $household = $member->household;
+        $today = HouseholdTime::today($household)->toDateString();
         $canManage = Gate::allows('create', Task::class);
         $tasks = Task::query()
             ->with(['household', 'lastCompletion.member'])
@@ -37,10 +38,10 @@ class TaskController extends Controller
             ->sortBy(fn (Task $task): string => Str::lower(Str::ascii($task->name)));
 
         return Inertia::render('tasks/Index', [
-            'tasks' => $this->present($tasks->where('active', true)),
-            'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false)) : [],
+            'tasks' => $this->present($tasks->where('active', true), $today),
+            'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false), $today) : [],
             'canManage' => $canManage,
-            'today' => HouseholdTime::today($household)->toDateString(),
+            'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
             'members' => CompletionService::membersToChoose($member),
         ]);
@@ -167,11 +168,12 @@ class TaskController extends Controller
      * @param  Collection<int, Task>  $tasks
      * @return list<array<string, mixed>>
      */
-    private function present(Collection $tasks): array
+    private function present(Collection $tasks, string $today): array
     {
         return array_values($tasks->map(
             fn (Task $task): array => [
                 ...$task->only(['id', 'name', 'emoji', 'points', 'interval_days']),
+                'bonus_points' => CompletionService::bonusOn($task, $today),
                 'last_done_on' => $task->lastCompletion?->done_on,
                 'last_done_by' => $task->lastCompletion?->member->name,
                 'next_due_on' => CompletionReport::nextDueOn($task),

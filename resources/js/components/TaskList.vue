@@ -50,9 +50,12 @@ const emit = defineEmits<{
                 :class="{ 'text-muted-foreground': inactive }"
             >
                 <span class="font-medium wrap-anywhere">{{ task.name }}</span>
-                <span class="tabular-nums">{{
-                    formatPoints(task.points)
-                }}</span>
+                <span
+                    class="tabular-nums"
+                    :class="{ 'font-medium': task.bonus_points > 0 }"
+                    data-test="points"
+                    >{{ formatPoints(task.points, task.bonus_points) }}</span
+                >
                 <span
                     class="text-xs wrap-anywhere text-muted-foreground"
                     data-test="last-done"

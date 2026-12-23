@@ -59,6 +59,7 @@ class DashboardTest extends TestCase
                 ->where('name', 'Três dias')
                 ->where('emoji', '🪴')
                 ->where('points', 2)
+                ->where('bonus_points', 0)
                 ->where('next_due_on', '2027-01-02')));
     }
 

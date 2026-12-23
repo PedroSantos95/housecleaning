@@ -37,7 +37,12 @@ export function groupByFrequency<T extends Pick<Task, 'interval_days'>>(
         .filter((group) => group.tasks.length > 0);
 }
 
-export function formatPoints(points: number): string {
+/** What a task is worth, for example «8 + 3 pontos» with a bonus. */
+export function formatPoints(points: number, bonus = 0): string {
+    if (bonus > 0) {
+        return t('task.points_with_bonus', { points, bonus });
+    }
+
     return points === 1
         ? t('task.points_one')
         : t('task.points_other', { count: points });
@@ -82,16 +87,23 @@ export function groupByDay<T extends { done_on: string }>(
 }
 
 /**
- * Whose a record is and who entered it, for example «Ana · registado por
- * Pedro». A list with the records of one person leaves out the first part.
+ * The bonus in a record, whose it is and who entered it, for example «com 3 de
+ * bónus · Ana · registado por Pedro». A list with the records of one person
+ * leaves out the name.
  */
 export function describeRecord(
-    completion: Pick<ListedCompletion, 'member_name' | 'logged_by_name'>,
+    completion: Pick<
+        ListedCompletion,
+        'bonus_points' | 'member_name' | 'logged_by_name'
+    >,
     showsMember: boolean,
 ): string {
-    const { member_name, logged_by_name } = completion;
+    const { bonus_points, member_name, logged_by_name } = completion;
 
     return [
+        bonus_points > 0
+            ? t('completion.with_bonus', { count: bonus_points })
+            : null,
         showsMember ? member_name : null,
         logged_by_name === null
             ? null

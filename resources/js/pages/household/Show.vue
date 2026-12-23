@@ -4,6 +4,7 @@ import Heading from '@/components/Heading.vue';
 import HouseholdInvitations from '@/components/HouseholdInvitations.vue';
 import HouseholdMembers from '@/components/HouseholdMembers.vue';
 import InputError from '@/components/InputError.vue';
+import OverdueBonusSetting from '@/components/OverdueBonusSetting.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,13 +12,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { useHousehold } from '@/composables/useHousehold';
 import { t } from '@/lib/i18n';
 import { show, update } from '@/routes/household';
-import type { Invitation, ListedMember } from '@/types';
+import type { Invitation, ListedMember, OverdueBonus } from '@/types';
 
 defineProps<{
     canUpdate: boolean;
     members: ListedMember[];
     invitations: Invitation[] | null;
     isFull: boolean;
+    overdueBonus: OverdueBonus;
 }>();
 
 defineOptions({
@@ -42,6 +44,14 @@ const household = useHousehold();
             :invitations="invitations"
             :members="members"
             :is-full="isFull"
+        />
+
+        <!-- Members see the rule when it is on, to know where «8 + 3» comes from. -->
+        <OverdueBonusSetting
+            v-if="canUpdate || overdueBonus.enabled"
+            :household-id="household.id"
+            :bonus="overdueBonus"
+            :can-update="canUpdate"
         />
 
         <Form

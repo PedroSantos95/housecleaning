@@ -91,6 +91,7 @@
     "task.points_hint": "De 1 a 100. Quanto mais difícil, mais pontos.",
     "task.points_one": "1 ponto",
     "task.points_other": ":count pontos",
+    "task.points_with_bonus": ":points + :bonus pontos",
     "task.frequency": "Frequência",
     "task.frequency_hint": "Conta a partir da última vez que a tarefa foi feita.",
     "task.daily": "Diária",
@@ -122,6 +123,7 @@
     "completion.mark_label_for": "Feito por :member: :name",
     "completion.who": "Quem fez?",
     "completion.logged_by": "registado por :name",
+    "completion.with_bonus": "com :count de bónus",
     "completion.member_invalid": "Essa pessoa não faz parte da casa. Escolha outra.",
     "completion.recorded_for": ":member ganhou :points: «:name».",
     "completion.recorded_for_on": ":member ganhou :points: «:name», feita a :day.",
@@ -161,6 +163,12 @@
     "household.create_submit": "Criar casa",
     "household.renamed": "Nome da casa atualizado.",
     "household.members": "Membros",
+
+    "bonus.title": "Bónus por atraso",
+    "bonus.description": "Por cada dia de atraso, a tarefa ganha mais :daily% dos seus pontos, até um máximo de mais :max%. Quando alguém a faz, o bónus volta a zero.",
+    "bonus.enable": "Dar mais pontos às tarefas em atraso",
+    "bonus.enabled": "As tarefas em atraso passam a valer mais.",
+    "bonus.disabled": "As tarefas em atraso já não ganham bónus. Os registos feitos não mudam.",
 
     "member.admin": "Administrador",
     "member.member": "Membro",

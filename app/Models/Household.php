@@ -21,10 +21,11 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $name
  * @property string $timezone
+ * @property bool $overdue_bonus Whether overdue tasks are worth more. `CompletionService` has the rates.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'timezone'])]
+#[Fillable(['name', 'timezone', 'overdue_bonus'])]
 class Household extends Model
 {
     /** @use HasFactory<HouseholdFactory> */
@@ -37,6 +38,7 @@ class Household extends Model
      */
     protected $attributes = [
         'timezone' => 'Europe/Lisbon',
+        'overdue_bonus' => false,
     ];
 
     /**
@@ -105,6 +107,20 @@ class Household extends Model
      * @return TReturn
      */
     public function changeTasks(Closure $change): mixed
+    {
+        return $this->whileLocked($change);
+    }
+
+    /**
+     * Add a record while no other one is added, so that two people who mark
+     * an overdue task at once do not both get its bonus.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $change
+     * @return TReturn
+     */
+    public function changeCompletions(Closure $change): mixed
     {
         return $this->whileLocked($change);
     }
@@ -179,5 +195,13 @@ class Household extends Model
     public function nextColor(): ?MemberColor
     {
         return MemberColor::firstFree($this->activeMembers()->get()->map(fn (Member $member) => $member->color));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['overdue_bonus' => 'boolean'];
     }
 }

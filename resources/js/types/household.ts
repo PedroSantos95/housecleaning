@@ -24,6 +24,13 @@ export type Member = {
     emoji: string | null;
 };
 
+/** The rule for overdue tasks, with the rates of `CompletionService`. */
+export type OverdueBonus = {
+    enabled: boolean;
+    dailyPercent: number;
+    maxPercent: number;
+};
+
 /** A member the admin can record a task for. */
 export type MemberChoice = Pick<Member, 'id' | 'name' | 'color'>;
 

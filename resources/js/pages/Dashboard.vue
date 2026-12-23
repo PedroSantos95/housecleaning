@@ -124,6 +124,7 @@ function ignoreStrayTap(event: MouseEvent): void {
                     v-for="task in section.tasks"
                     :key="task.id"
                     :task="task"
+                    :bonus="task.bonus_points"
                     :detail="describeDueDistance(task.next_due_on, today)"
                 >
                     <CompleteTaskButton

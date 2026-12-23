@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateHousehold;
 use App\Http\Requests\HouseholdRequest;
+use App\Http\Requests\OverdueBonusRequest;
 use App\Models\Household;
 use App\Models\Invitation;
 use App\Models\Member;
+use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\PendingInvitation;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -65,6 +67,11 @@ class HouseholdController extends Controller
                 ? Invitation::query()->pending()->orderBy('expires_at')->orderBy('id')->get(['id', 'member_id', 'expires_at'])
                 : null,
             'isFull' => $household->isFull(),
+            'overdueBonus' => [
+                'enabled' => $household->overdue_bonus,
+                'dailyPercent' => CompletionService::DAILY_BONUS_PERCENT,
+                'maxPercent' => CompletionService::MAX_BONUS_PERCENT,
+            ],
         ]);
     }
 
@@ -73,6 +80,22 @@ class HouseholdController extends Controller
         $household->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('household.renamed')]);
+
+        return to_route('household.show');
+    }
+
+    /**
+     * Turn the bonus of overdue tasks on or off. Records already made keep
+     * what they earned.
+     */
+    public function updateOverdueBonus(OverdueBonusRequest $request, Household $household): RedirectResponse
+    {
+        $household->update(['overdue_bonus' => $request->boolean('enabled')]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __($household->overdue_bonus ? 'bonus.enabled' : 'bonus.disabled'),
+        ]);
 
         return to_route('household.show');
     }

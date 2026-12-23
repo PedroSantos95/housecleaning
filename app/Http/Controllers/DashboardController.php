@@ -20,18 +20,20 @@ class DashboardController extends Controller
     {
         $member = $current->member() ?? abort(404);
         $household = $member->household;
+        $today = HouseholdTime::today($household)->toDateString();
 
         return Inertia::render('Dashboard', [
             'groups' => array_map(
                 fn (array $tasks): array => array_map(fn (Task $task): array => [
                     ...$task->only(['id', 'name', 'emoji', 'points']),
+                    'bonus_points' => CompletionService::bonusOn($task, $today),
                     'next_due_on' => CompletionReport::nextDueOn($task),
                 ], $tasks),
                 CompletionReport::dueTasks($household),
             ),
             'hasTasks' => $household->tasks()->where('active', true)->exists(),
             'canManage' => Gate::allows('create', Task::class),
-            'today' => HouseholdTime::today($household)->toDateString(),
+            'today' => $today,
             'earlierDays' => CompletionService::earlierDays($household),
             'members' => CompletionService::membersToChoose($member),
         ]);

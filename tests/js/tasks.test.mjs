@@ -16,6 +16,12 @@ await test('points are singular only for one', () => {
     assert.equal(formatPoints(15), '15 pontos');
 });
 
+await test('a bonus is shown apart from the points', () => {
+    assert.equal(formatPoints(8, 3), '8 + 3 pontos');
+    assert.equal(formatPoints(1, 1), '1 + 1 pontos');
+    assert.equal(formatPoints(8, 0), '8 pontos');
+});
+
 await test('tasks are grouped from most to least often, without empty groups', () => {
     const groups = groupByFrequency([
         { name: 'Carro', interval_days: 90 },
@@ -67,13 +73,18 @@ await test('records are grouped by day in the order they come', () => {
 });
 
 await test('a record says who entered it when it was somebody else', () => {
-    const own = { member_name: 'Ana', logged_by_name: null };
-    const entered = { member_name: 'Ana', logged_by_name: 'Pedro' };
+    const own = { bonus_points: 0, member_name: 'Ana', logged_by_name: null };
+    const entered = { ...own, logged_by_name: 'Pedro' };
+    const late = { ...entered, bonus_points: 3 };
 
     assert.equal(describeRecord(own, true), 'Ana');
     assert.equal(describeRecord(own, false), '');
     assert.equal(describeRecord(entered, true), 'Ana · registado por Pedro');
     assert.equal(describeRecord(entered, false), 'registado por Pedro');
+    assert.equal(
+        describeRecord(late, true),
+        'com 3 de bónus · Ana · registado por Pedro',
+    );
 });
 
 await test('a due day is told by its distance from today', () => {

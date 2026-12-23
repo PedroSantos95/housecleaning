@@ -29,6 +29,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('households/{household}', [HouseholdController::class, 'update'])
         ->whereNumber('household')
         ->name('household.update');
+    Route::patch('households/{household}/overdue-bonus', [HouseholdController::class, 'updateOverdueBonus'])
+        ->whereNumber('household')
+        ->name('household.overdueBonus');
 
     Route::middleware(EnsureUserHasHousehold::class)->group(function () {
         // Hoje, the home screen.

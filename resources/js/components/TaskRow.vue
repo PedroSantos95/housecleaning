@@ -8,6 +8,8 @@ import type { Task } from '@/types';
  */
 defineProps<{
     task: Pick<Task, 'name' | 'emoji' | 'points'>;
+    /** What it is worth on top of its points, for being overdue. */
+    bonus?: number;
     detail?: string;
 }>();
 </script>
@@ -23,8 +25,11 @@ defineProps<{
         <div class="min-w-0 flex-1 text-sm">
             <p class="font-medium wrap-anywhere">{{ task.name }}</p>
             <p class="text-muted-foreground tabular-nums">
-                {{ formatPoints(task.points)
-                }}<template v-if="detail">
+                <span
+                    :class="{ 'font-medium text-foreground': bonus }"
+                    data-test="points"
+                    >{{ formatPoints(task.points, bonus) }}</span
+                ><template v-if="detail">
                     · <span data-test="detail">{{ detail }}</span></template
                 >
             </p>

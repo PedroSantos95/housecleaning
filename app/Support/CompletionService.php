@@ -20,6 +20,35 @@ class CompletionService
     /** How many days before today can still be recorded. */
     public const int EARLIER_DAYS = 7;
 
+    /** What an overdue task gains for each day, in percent of its points. */
+    public const int DAILY_BONUS_PERCENT = 10;
+
+    /** The most it can gain. With 100 it is worth double. */
+    public const int MAX_BONUS_PERCENT = 100;
+
+    /**
+     * What a task is worth on top of its points when done on a day, rounded up
+     * to a whole point. Zero unless the household has the rule on and the task
+     * is overdue on that day. The due date follows the latest record, so a
+     * day before it has no bonus and each delay pays only once. For a list of
+     * tasks, load `household` and `lastCompletion` first.
+     *
+     * @param  string  $day  A day of the household such as `2027-01-05`.
+     */
+    public static function bonusOn(Task $task, string $day): int
+    {
+        if (! $task->household->overdue_bonus || ! $task->active) {
+            return 0;
+        }
+
+        $daysOverdue = (int) CarbonImmutable::parse(CompletionReport::nextDueOn($task), 'UTC')
+            ->diffInDays(CarbonImmutable::parse($day, 'UTC'));
+        $percent = min(max($daysOverdue, 0) * self::DAILY_BONUS_PERCENT, self::MAX_BONUS_PERCENT);
+
+        // Whole numbers, because a float could round 3.0000001 up to 4.
+        return intdiv($task->points * $percent + 99, 100);
+    }
+
     /**
      * The days before today that take records, latest first.
      *
@@ -62,7 +91,7 @@ class CompletionService
     }
 
     /**
-     * Record that a task was done, and give its points.
+     * Record that a task was done, and give its points and any bonus.
      *
      * The key names one press of the button. A repeated request with the same
      * key returns the record of the first one, even if it was undone since, so
@@ -101,26 +130,35 @@ class CompletionService
             return $existing;
         }
 
-        if (! $task->active) {
-            throw ValidationException::withMessages(['task' => __('completion.task_inactive', ['name' => $task->name])]);
-        }
+        return $task->household->changeCompletions(function () use ($task, $completions, $key, $member, $doneOn): Completion {
+            // Another request may have marked or changed it since.
+            $task->refresh();
 
-        if ($member->removed_at !== null) {
-            throw ValidationException::withMessages(['member_id' => __('completion.member_invalid')]);
-        }
+            if (! $task->active) {
+                throw ValidationException::withMessages(['task' => __('completion.task_inactive', ['name' => $task->name])]);
+            }
 
-        if ($doneOn !== null) {
-            $this->ensureDayIsOpen($task->household, $doneOn);
-        }
+            if ($member->removed_at !== null) {
+                throw ValidationException::withMessages(['member_id' => __('completion.member_invalid')]);
+            }
 
-        // When two equal requests arrive together, the unique index refuses
-        // the second and this returns the record of the first.
-        return $completions->createOrFirst($key, [
-            'member_id' => $member->id,
-            'task_name' => $task->name,
-            'points' => $task->points,
-            'done_on' => ($doneOn ?? HouseholdTime::today($task->household))->toDateString(),
-        ]);
+            if ($doneOn !== null) {
+                $this->ensureDayIsOpen($task->household, $doneOn);
+            }
+
+            $day = ($doneOn ?? HouseholdTime::today($task->household))->toDateString();
+            $bonus = self::bonusOn($task, $day);
+
+            // When two equal requests arrive together, the unique index refuses
+            // the second and this returns the record of the first.
+            return $completions->createOrFirst($key, [
+                'member_id' => $member->id,
+                'task_name' => $task->name,
+                'points' => $task->points + $bonus,
+                'bonus_points' => $bonus,
+                'done_on' => $day,
+            ]);
+        });
     }
 
     /**

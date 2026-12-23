@@ -26,7 +26,8 @@ use Illuminate\Support\Carbon;
  * @property int $member_id
  * @property int $logged_by_member_id
  * @property string $task_name
- * @property int $points
+ * @property int $points All it earned, with the bonus.
+ * @property int $bonus_points The part of `points` for doing an overdue task.
  * @property string $done_on
  * @property string $idempotency_key
  * @property Carbon|null $created_at
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
  * @property-read Member $member
  * @property-read Member $loggedBy
  */
-#[Fillable(['task_id', 'member_id', 'logged_by_member_id', 'task_name', 'points', 'done_on', 'idempotency_key'])]
+#[Fillable(['task_id', 'member_id', 'logged_by_member_id', 'task_name', 'points', 'bonus_points', 'done_on', 'idempotency_key'])]
 class Completion extends HouseholdOwnedModel
 {
     /** @use HasFactory<CompletionFactory> */
@@ -75,6 +76,6 @@ class Completion extends HouseholdOwnedModel
      */
     protected function casts(): array
     {
-        return ['points' => 'integer'];
+        return ['points' => 'integer', 'bonus_points' => 'integer'];
     }
 }

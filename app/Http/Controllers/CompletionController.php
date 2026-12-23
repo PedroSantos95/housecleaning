@@ -36,7 +36,7 @@ class CompletionController extends Controller
 
         return Inertia::render('completions/Index', [
             'completions' => $completions->map(fn (Completion $completion): array => [
-                ...$completion->only(['id', 'points', 'done_on']),
+                ...$completion->only(['id', 'points', 'bonus_points', 'done_on']),
                 'name' => $completion->task_name,
                 'emoji' => $completion->task->emoji,
                 'member_name' => $completion->member->name,

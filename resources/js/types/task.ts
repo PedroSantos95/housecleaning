@@ -11,6 +11,8 @@ export type Task = {
 
 /** A task in a list, with its last completion. Days are like `2027-01-05`. */
 export type ListedTask = Task & {
+    /** What it is worth today on top of its points, for being overdue. */
+    bonus_points: number;
     last_done_on: string | null;
     last_done_by: string | null;
     next_due_on: string;
@@ -19,7 +21,7 @@ export type ListedTask = Task & {
 /** A task in Hoje. */
 export type DueTask = Pick<
     ListedTask,
-    'id' | 'name' | 'emoji' | 'points' | 'next_due_on'
+    'id' | 'name' | 'emoji' | 'points' | 'bonus_points' | 'next_due_on'
 >;
 
 /** A record of this month, with the name and the points it copied. */
@@ -27,6 +29,8 @@ export type ListedCompletion = Pick<
     Task,
     'id' | 'name' | 'emoji' | 'points'
 > & {
+    /** The part of `points` that was a bonus. */
+    bonus_points: number;
     done_on: string;
     member_name: string;
     /** Who entered it, when it was not the member who earned the points. */
