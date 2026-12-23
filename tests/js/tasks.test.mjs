@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    describeActivity,
+    describeAgo,
     describeDue,
     describeDueDistance,
     describeLastDone,
@@ -122,4 +124,38 @@ await test('a proposal says how it ended, by whom and when', () => {
         'Fechada, porque a tarefa foi desativada · 05/01/2027',
     );
     assert.equal(describe('open'), '');
+});
+
+await test('the time since a record is in minutes, hours or days', () => {
+    assert.deepEqual([0, 1, 59, 60, 1439, 1440, 2879, 2880].map(describeAgo), [
+        'agora mesmo',
+        'há 1 min',
+        'há 59 min',
+        'há 1 h',
+        'há 23 h',
+        'há 1 dia',
+        'há 1 dia',
+        'há 2 dias',
+    ]);
+});
+
+await test('the activity says whose it is, who entered it and for which day', () => {
+    const record = {
+        bonus_points: 0,
+        member_name: 'Ana',
+        logged_by_name: null,
+        for_day: null,
+        minutes_ago: 5,
+    };
+
+    assert.equal(describeActivity(record), 'Ana · há 5 min');
+    assert.equal(
+        describeActivity({
+            ...record,
+            bonus_points: 3,
+            logged_by_name: 'Pedro',
+            for_day: '2027-01-04',
+        }),
+        'com 3 de bónus · Ana · registado por Pedro · feita a 04/01/2027 · há 5 min',
+    );
 });

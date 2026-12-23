@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { Gift, ListChecks, PartyPopper } from '@lucide/vue';
 import { computed, watch } from 'vue';
+import ActivityList from '@/components/ActivityList.vue';
 import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
@@ -18,6 +19,7 @@ import { hasPoints } from '@/lib/standings';
 import { describeDueDistance } from '@/lib/tasks';
 import { completions, dashboard, tasks } from '@/routes';
 import type {
+    ActivityRecord,
     DueGroups,
     MemberChoice,
     MonthPrize,
@@ -43,6 +45,8 @@ const props = defineProps<{
     canSetPrize: boolean;
     /** The people the admin can record for. Empty for anyone else. */
     members: MemberChoice[];
+    /** The latest records of the household, newest first. */
+    activity: ActivityRecord[];
 }>();
 
 defineOptions({
@@ -119,9 +123,14 @@ function ignoreStrayTap(event: MouseEvent): void {
             {{ t('prize.set_month') }}
         </SetPrizeButton>
     </EmptyPage>
+    <ActivityList
+        v-if="!hasTasks && activity.length > 0"
+        class="max-w-2xl px-4 pb-6"
+        :records="activity"
+    />
 
     <div
-        v-else
+        v-if="hasTasks"
         class="max-w-2xl space-y-6 px-4 py-6"
         @click.capture="ignoreStrayTap"
     >
@@ -202,5 +211,7 @@ function ignoreStrayTap(event: MouseEvent): void {
                 t('completion.see_list')
             }}</Link>
         </Button>
+
+        <ActivityList :records="activity" />
     </div>
 </template>

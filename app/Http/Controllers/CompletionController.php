@@ -9,6 +9,7 @@ use App\Models\Task;
 use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\HouseholdTime;
+use App\Support\Leaderboard;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -94,7 +95,36 @@ class CompletionController extends Controller
             'undo' => $completion->trashed() ? null : $completion->id,
         ]);
 
+        if (! $completion->trashed()) {
+            Inertia::flash('celebration', $this->celebrationOf($completion, $isOwn));
+        }
+
         return back(fallback: route('tasks'));
+    }
+
+    /**
+     * What the person who tapped sees for a moment. The colour is of the
+     * member who earned the points, and their name shows when it is not the
+     * same person. The shape is `Celebration` in `resources/js/types/ui.ts`.
+     *
+     * @return array<string, mixed>
+     */
+    private function celebrationOf(Completion $completion, bool $isOwn): array
+    {
+        $member = $completion->member;
+        $tookLead = Leaderboard::tookLead($completion);
+
+        return [
+            'color' => $member->color->value,
+            'highlight' => "+{$completion->points}",
+            'title' => match (true) {
+                $tookLead && $isOwn => __('completion.took_lead'),
+                $tookLead => __('completion.took_lead_for', ['member' => $member->name]),
+                $isOwn => null,
+                default => $member->name,
+            },
+            'isBig' => $tookLead,
+        ];
     }
 
     /**

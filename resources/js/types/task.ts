@@ -1,3 +1,5 @@
+import type { MemberColor } from './household';
+
 /** The cases of `App\Enums\TaskFrequency`, in days. */
 export type TaskInterval = 1 | 7 | 15 | 30 | 90;
 
@@ -36,6 +38,15 @@ export type PointsProposal = {
     member_name: string;
     decided_by_name: string | null;
     decided_on: string | null;
+};
+
+/** A record in the recent activity, from `CompletionReport::recentActivity()`. */
+export type ActivityRecord = Omit<ListedCompletion, 'done_on'> & {
+    member_color: MemberColor;
+    member_emoji: string | null;
+    /** The day it is for, when it was entered after it. */
+    for_day: string | null;
+    minutes_ago: number;
 };
 
 /** A task in Hoje. */

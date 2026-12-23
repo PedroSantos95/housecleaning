@@ -1,4 +1,5 @@
 import type {
+    ActivityRecord,
     ListedCompletion,
     ListedTask,
     PointsProposal,
@@ -109,6 +110,51 @@ export function describeRecord(
         logged_by_name === null
             ? null
             : t('completion.logged_by', { name: logged_by_name }),
+    ]
+        .filter((part) => part !== null)
+        .join(' · ');
+}
+
+/** How long ago something happened, for example «há 5 min» or «há 2 dias». */
+export function describeAgo(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    if (minutes < 1) {
+        return t('ago.now');
+    }
+
+    if (hours < 1) {
+        return t('ago.minutes', { count: minutes });
+    }
+
+    if (days < 1) {
+        return t('ago.hours', { count: hours });
+    }
+
+    return days === 1 ? t('ago.day') : t('ago.days', { count: days });
+}
+
+/**
+ * A record in the recent activity, for example «Ana · registado por Pedro ·
+ * feita a 04/01/2027 · há 5 min».
+ */
+export function describeActivity(
+    record: Pick<
+        ActivityRecord,
+        | 'bonus_points'
+        | 'member_name'
+        | 'logged_by_name'
+        | 'for_day'
+        | 'minutes_ago'
+    >,
+): string {
+    return [
+        describeRecord(record, true),
+        record.for_day === null
+            ? null
+            : t('activity.for_day', { day: formatDay(record.for_day) }),
+        describeAgo(record.minutes_ago),
     ]
         .filter((part) => part !== null)
         .join(' · ');

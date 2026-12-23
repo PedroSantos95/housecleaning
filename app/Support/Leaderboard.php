@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Completion;
 use App\Models\Household;
 use App\Models\Member;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Str;
 
@@ -72,5 +74,24 @@ class Leaderboard
         }
 
         return $standings;
+    }
+
+    /**
+     * Whether a record that was just made put its member ahead of whoever led
+     * the month: they are now alone at the top, and without its points they
+     * would not be. Reaching a tie is not enough, and neither is the first
+     * record of a month, because nobody led it before.
+     */
+    public static function tookLead(Completion $completion): bool
+    {
+        $standings = self::standings($completion->household, CarbonImmutable::parse($completion->done_on, 'UTC'));
+        $first = $standings[0] ?? null;
+        $rival = $standings[1]['points'] ?? 0;
+
+        return $first !== null
+            && $first['id'] === $completion->member_id
+            && $rival > 0
+            && $first['points'] > $rival
+            && $rival >= $first['points'] - $completion->points;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Completion;
 use App\Models\Household;
 use App\Models\Task;
 use Carbon\CarbonImmutable;
@@ -16,11 +17,15 @@ use Illuminate\Support\Str;
  * period count.
  *
  * @phpstan-type LedDay array{day: string, leaders: list<int>}
+ * @phpstan-type ActivityRecord array{id: int, name: string, emoji: string|null, points: int, bonus_points: int, member_name: string, member_color: string, member_emoji: string|null, logged_by_name: string|null, for_day: string|null, minutes_ago: int}
  */
 class CompletionReport
 {
     /** How many days after today still count as coming up. */
     public const int UPCOMING_DAYS = 7;
+
+    /** How many records the recent activity shows. */
+    public const int RECENT_RECORDS = 20;
 
     /**
      * The day a task is due again: its interval after the last day it was done,
@@ -72,6 +77,45 @@ class CompletionReport
         }
 
         return $groups;
+    }
+
+    /**
+     * The latest records of the household, of any month and member, in the
+     * order they were entered and not of the days they are for. `for_day` is
+     * only there when a record was entered after the day it is for.
+     *
+     * @return list<ActivityRecord>
+     */
+    public static function recentActivity(Household $household): array
+    {
+        return array_values($household->completions()
+            ->with(['task', 'member', 'loggedBy'])
+            ->orderByDesc('id')
+            ->limit(self::RECENT_RECORDS)
+            ->get()
+            ->map(function (Completion $record) use ($household): array {
+                $enteredAt = $record->created_at ?? CarbonImmutable::now();
+
+                return [
+                    'id' => $record->id,
+                    'name' => $record->task_name,
+                    'emoji' => $record->task->emoji,
+                    'points' => $record->points,
+                    'bonus_points' => $record->bonus_points,
+                    'member_name' => $record->member->name,
+                    'member_color' => $record->member->color->value,
+                    'member_emoji' => $record->member->emoji,
+                    // Only when somebody else entered it.
+                    'logged_by_name' => $record->logged_by_member_id === $record->member_id
+                        ? null
+                        : $record->loggedBy->name,
+                    'for_day' => $record->done_on === HouseholdTime::dayOf($household, $enteredAt)->toDateString()
+                        ? null
+                        : $record->done_on,
+                    'minutes_ago' => max(0, (int) $enteredAt->diffInMinutes(CarbonImmutable::now())),
+                ];
+            })
+            ->all());
     }
 
     /**

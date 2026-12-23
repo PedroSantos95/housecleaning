@@ -44,6 +44,7 @@ class DashboardController extends Controller
             'prize' => MonthlyPrize::present($household, $day),
             'canSetPrize' => Gate::allows('create', MonthlyPrize::class),
             'members' => CompletionService::membersToChoose($member),
+            'activity' => CompletionReport::recentActivity($household),
         ]);
     }
 }

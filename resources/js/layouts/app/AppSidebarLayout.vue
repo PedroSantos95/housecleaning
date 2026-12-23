@@ -4,6 +4,7 @@ import AppShell from '@/components/AppShell.vue';
 import AppSidebar from '@/components/AppSidebar.vue';
 import AppSidebarHeader from '@/components/AppSidebarHeader.vue';
 import BottomNav from '@/components/BottomNav.vue';
+import CelebrationLayer from '@/components/CelebrationLayer.vue';
 import { Toaster } from '@/components/ui/sonner';
 import type { BreadcrumbItem } from '@/types';
 
@@ -27,6 +28,7 @@ withDefaults(defineProps<Props>(), {
             <slot />
         </AppContent>
         <BottomNav />
+        <CelebrationLayer />
         <!-- On a phone, keep messages above the bottom navigation. -->
         <Toaster :mobile-offset="{ bottom: '5rem' }" />
     </AppShell>
