@@ -2,14 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Completion;
 use App\Models\Member;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentHousehold;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -266,19 +265,12 @@ class TaskTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
-    /**
-     * Records do not exist yet. This table stands in for them, with the
-     * foreign key the README asks for.
-     */
     public function test_a_task_with_records_cannot_be_deleted(): void
     {
-        Schema::create('task_records', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('household_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('task_id')->constrained();
-        });
         $task = $this->task();
-        DB::table('task_records')->insert(['household_id' => $task->household_id, 'task_id' => $task->id]);
+        $completion = Completion::factory()->by($this->member, $task)->create();
+        // One that was undone still holds the task.
+        $completion->delete();
 
         $this->actingAs($this->admin->user)->delete(route('task.destroy', $task))
             ->assertRedirect(route('tasks'))
@@ -294,7 +286,7 @@ class TaskTest extends TestCase
         // Deleting the whole household still works.
         $this->admin->household->delete();
         $this->assertDatabaseCount('tasks', 0);
-        $this->assertDatabaseCount('task_records', 0);
+        $this->assertDatabaseCount('completions', 0);
     }
 
     public function test_the_admin_adds_the_starter_set_to_an_empty_household(): void

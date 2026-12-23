@@ -71,6 +71,17 @@ class Household extends Model
     }
 
     /**
+     * What was done in this household, whoever is signed in, without what was
+     * undone.
+     *
+     * @return HasMany<Completion, $this>
+     */
+    public function completions(): HasMany
+    {
+        return $this->hasMany(Completion::class)->withoutGlobalScope(HouseholdScope::class);
+    }
+
+    /**
      * Run a change to the members while no other one runs, so that the limit,
      * the colours and the names are checked against the final list.
      *

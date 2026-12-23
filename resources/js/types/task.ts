@@ -8,3 +8,10 @@ export type Task = {
     points: number;
     interval_days: TaskInterval;
 };
+
+/** A task in a list, with its last completion. Days are like `2027-01-05`. */
+export type ListedTask = Task & {
+    last_done_on: string | null;
+    last_done_by: string | null;
+    next_due_on: string;
+};

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    describeDue,
+    describeLastDone,
     formatPoints,
     groupByFrequency,
 } from '../../resources/js/lib/tasks.ts';
@@ -27,4 +29,21 @@ await test('tasks are grouped from most to least often, without empty groups', (
             ['task.quarterly', ['Carro']],
         ],
     );
+});
+
+await test('a task says when it was last done and by whom', () => {
+    const describe = (last_done_on, last_done_by) =>
+        describeLastDone({ last_done_on, last_done_by }, '2027-01-05');
+
+    assert.equal(describe(null, null), 'Ainda não foi feita');
+    assert.equal(describe('2027-01-05', 'Ana'), 'Feita hoje por Ana');
+    assert.equal(describe('2026-12-31', 'Rui'), 'Feita a 31/12/2026 por Rui');
+});
+
+await test('a task says when it is due', () => {
+    const describe = (day) => describeDue(day, '2027-01-05');
+
+    assert.equal(describe('2027-01-05'), 'Por fazer hoje');
+    assert.equal(describe('2026-12-31'), 'Por fazer desde 31/12/2026');
+    assert.equal(describe('2027-01-12'), 'Próxima vez a 12/01/2027');
 });

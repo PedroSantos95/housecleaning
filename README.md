@@ -2,7 +2,7 @@
 
 Household chores as a monthly points game. Members mark tasks as done, earn the points the admin gave each task, and the month's top scorer wins a prize. It replaces a shared spreadsheet.
 
-A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. The other three pages are empty for now. Marking a task as done, scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
+A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. Any member marks a task as done with one tap and earns its points. The other three pages are empty for now. Scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
 
 ## Stack
 
@@ -56,9 +56,23 @@ A `Task` has a name, an optional emoji, `points` from 1 to 100 and `interval_day
 
 Everyone in the household reads the active tasks. Only the admin sees the deactivated ones and changes anything. Active tasks have different names, ignoring case, so put every change that depends on the names inside `$household->changeTasks()`, which locks the household. A deactivated task does not hold its name, and reactivating it is refused while an active task has the same one.
 
-A task with records cannot be deleted, only deactivated. The database enforces it: a table of records references the task with `foreignId('task_id')->constrained()`, without a delete rule, and `TaskController::destroy()` turns the refusal into a message. Do not use `cascadeOnDelete()`, which would erase the records, or `restrictOnDelete()`, which would also stop a household from being deleted.
+A task with records cannot be deleted, only deactivated, even when the records were undone. The database enforces it: `completions` references the task with `foreignId('task_id')->constrained()`, without a delete rule, and `TaskController::destroy()` turns the refusal into a message. Do not use `cascadeOnDelete()`, which would erase the records, or `restrictOnDelete()`, which would also stop a household from being deleted.
 
 A household without tasks can add a starter set, one example for each frequency. `AddStarterTasks` has the points and the translation files have the names.
+
+## Completions
+
+A `Completion` says that a member did a task on a day and earned its points. It copies the name and the points of the task, so later changes to the task do not touch it. `member_id` earned the points and `logged_by_member_id` entered the record. `done_on` is a calendar day in the timezone of the household, kept as text such as `2027-01-05`. Any member can mark any active task at any time, also when it is not due or was already done today.
+
+`App\Support\CompletionService` is the only code that creates or removes completions. `record()` also takes another member and an earlier day. Nothing sends those yet, so a caller that does has to check them first. Removing one is a soft delete, and removed ones never count.
+
+Each press of the button has an idempotency key. A repeated request with the same key returns the first record instead of making a second one, and a unique index settles two that arrive together. `CompleteTaskButton.vue` keeps its key until a request succeeds, so a retry after a lost connection is safe. It also ignores taps for a moment after a success, so a double tap counts once. A key was chosen over refusing equal records within a few seconds, because it works for a slow retry too and never refuses a real second time.
+
+`App\Support\CompletionReport` has the figures the screens share. Do not work them out elsewhere.
+
+- `nextDueOn()` is the day a task is due again: its interval after the latest day it was done, or the day it was created when it never was. Load `lastCompletion` first for a list.
+- `pointsByMember()` gives the points of each member between two days.
+- `pointsByDay()` gives the points of each member on each day between two days.
 
 ## Text, dates and colours
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CompletionController;
 use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::patch('deactivate', [TaskController::class, 'deactivate'])->name('task.deactivate');
             Route::patch('reactivate', [TaskController::class, 'reactivate'])->name('task.reactivate');
             Route::delete('/', [TaskController::class, 'destroy'])->name('task.destroy');
+            Route::post('completions', [CompletionController::class, 'store'])->name('completion.store');
         });
 
         Route::post('invitations', [InvitationController::class, 'store'])->name('invitation.store');

@@ -102,6 +102,18 @@
     "task.deleted": "«:name» foi eliminada.",
     "task.has_records": "«:name» já tem registos e não pode ser eliminada. Pode desativá-la.",
 
+    "completion.mark": "Feito",
+    "completion.mark_label": "Feito: :name",
+    "completion.recorded": "Ganhou :points: «:name».",
+    "completion.task_inactive": "«:name» foi desativada e não pode ser marcada.",
+    "completion.network_error": "Sem ligação. Tente outra vez. A tarefa não será registada a dobrar.",
+    "completion.last_today": "Feita hoje por :name",
+    "completion.last": "Feita a :day por :name",
+    "completion.never": "Ainda não foi feita",
+    "completion.due_today": "Por fazer hoje",
+    "completion.overdue": "Por fazer desde :day",
+    "completion.due_later": "Próxima vez a :day",
+
     "household.create_title": "Dê um nome à sua casa",
     "household.create_description": "É o nome que todos os membros da casa vão ver. Pode mudá-lo mais tarde.",
     "household.create_submit": "Criar casa",

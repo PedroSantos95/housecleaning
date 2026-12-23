@@ -20,13 +20,15 @@ import { t } from '@/lib/i18n';
 import { groupByFrequency } from '@/lib/tasks';
 import { tasks as index } from '@/routes';
 import { create, destroy, starters } from '@/routes/task';
-import type { Task } from '@/types';
+import type { ListedTask, Task } from '@/types';
 
 const props = defineProps<{
-    tasks: Task[];
+    tasks: ListedTask[];
     /** Empty for anyone but the admin. */
-    inactiveTasks: Task[];
+    inactiveTasks: ListedTask[];
     canManage: boolean;
+    /** The day in the household, which the server works out. */
+    today: string;
 }>();
 
 defineOptions({
@@ -109,6 +111,7 @@ function askToDelete(task: Task): void {
             />
             <TaskList
                 :tasks="group.tasks"
+                :today="today"
                 :can-manage="canManage"
                 @delete="askToDelete"
             />
@@ -126,6 +129,7 @@ function askToDelete(task: Task): void {
             />
             <TaskList
                 :tasks="inactiveTasks"
+                :today="today"
                 :can-manage="canManage"
                 inactive
                 @delete="askToDelete"

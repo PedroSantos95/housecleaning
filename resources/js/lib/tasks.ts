@@ -1,4 +1,5 @@
-import type { Task, TaskInterval } from '@/types/task';
+import type { ListedTask, Task, TaskInterval } from '@/types/task';
+import { formatDay } from './dates.ts';
 import { t } from './i18n.ts';
 import type { TranslationKey } from './i18n.ts';
 
@@ -35,4 +36,34 @@ export function formatPoints(points: number): string {
     return points === 1
         ? t('task.points_one')
         : t('task.points_other', { count: points });
+}
+
+/** When a task was last done and by whom. */
+export function describeLastDone(
+    task: Pick<ListedTask, 'last_done_on' | 'last_done_by'>,
+    today: string,
+): string {
+    if (task.last_done_on === null) {
+        return t('completion.never');
+    }
+
+    const name = task.last_done_by ?? '';
+
+    return task.last_done_on === today
+        ? t('completion.last_today', { name })
+        : t('completion.last', { day: formatDay(task.last_done_on), name });
+}
+
+/** When a task is due again. The server works out the day. */
+export function describeDue(nextDueOn: string, today: string): string {
+    if (nextDueOn === today) {
+        return t('completion.due_today');
+    }
+
+    return t(
+        nextDueOn < today ? 'completion.overdue' : 'completion.due_later',
+        {
+            day: formatDay(nextDueOn),
+        },
+    );
 }

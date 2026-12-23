@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Household;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Days and months as the household lives them. Both start at local midnight,
@@ -16,6 +17,12 @@ class HouseholdTime
     public static function today(Household $household): CarbonImmutable
     {
         return CarbonImmutable::now($household->timezone)->startOfDay();
+    }
+
+    /** The start of the day of an instant, for example a stored UTC time. */
+    public static function dayOf(Household $household, CarbonInterface $instant): CarbonImmutable
+    {
+        return $instant->toImmutable()->setTimezone($household->timezone)->startOfDay();
     }
 
     /** The start of the first day of this month. */

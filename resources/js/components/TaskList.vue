@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from '@lucide/vue';
+import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -9,12 +10,13 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { t } from '@/lib/i18n';
-import { formatPoints } from '@/lib/tasks';
+import { describeDue, describeLastDone, formatPoints } from '@/lib/tasks';
 import { deactivate, edit, reactivate } from '@/routes/task';
-import type { Task } from '@/types';
+import type { ListedTask, Task } from '@/types';
 
 defineProps<{
-    tasks: Task[];
+    tasks: ListedTask[];
+    today: string;
     canManage: boolean;
     inactive?: boolean;
 }>();
@@ -29,7 +31,7 @@ const emit = defineEmits<{
         <li
             v-for="task in tasks"
             :key="task.id"
-            class="flex min-h-14 items-center gap-3 px-3 py-1.5"
+            class="flex min-h-14 items-center gap-2 py-1.5 pr-1.5 pl-3"
             data-test="task"
         >
             <span
@@ -41,16 +43,26 @@ const emit = defineEmits<{
             <component
                 :is="canManage ? Link : 'span'"
                 :href="canManage ? edit(task.id) : undefined"
-                class="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                class="flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
                 :class="{ 'text-muted-foreground': inactive }"
             >
-                <span class="min-w-0 flex-1 font-medium wrap-anywhere">{{
-                    task.name
-                }}</span>
-                <span class="shrink-0 tabular-nums">{{
+                <span class="font-medium wrap-anywhere">{{ task.name }}</span>
+                <span class="tabular-nums">{{
                     formatPoints(task.points)
                 }}</span>
+                <span
+                    class="text-xs wrap-anywhere text-muted-foreground"
+                    data-test="last-done"
+                    >{{ describeLastDone(task, today) }}</span
+                >
+                <span
+                    v-if="!inactive"
+                    class="text-xs text-muted-foreground"
+                    data-test="next-due"
+                    >{{ describeDue(task.next_due_on, today) }}</span
+                >
             </component>
+            <CompleteTaskButton v-if="!inactive" :task="task" />
             <DropdownMenu v-if="canManage">
                 <DropdownMenuTrigger as-child>
                     <Button

@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property bool $active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Completion|null $lastCompletion
  */
 #[Fillable(['name', 'emoji', 'points', 'interval_days', 'active'])]
 class Task extends HouseholdOwnedModel
@@ -38,6 +40,16 @@ class Task extends HouseholdOwnedModel
     protected $attributes = [
         'active' => true,
     ];
+
+    /**
+     * The completion on the latest day, and the newest one of that day.
+     *
+     * @return HasOne<Completion, $this>
+     */
+    public function lastCompletion(): HasOne
+    {
+        return $this->hasOne(Completion::class)->ofMany(['done_on' => 'max', 'id' => 'max']);
+    }
 
     /**
      * @return array<string, string>

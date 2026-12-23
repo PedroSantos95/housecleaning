@@ -6,7 +6,9 @@ use App\Actions\AddStarterTasks;
 use App\Http\Requests\TaskRequest;
 use App\Models\Household;
 use App\Models\Task;
+use App\Support\CompletionReport;
 use App\Support\CurrentHousehold;
+use App\Support\HouseholdTime;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -23,15 +25,19 @@ class TaskController extends Controller
      * Show the tasks of the household. Only the admin gets the deactivated
      * ones.
      */
-    public function index(): Response
+    public function index(CurrentHousehold $current): Response
     {
         $canManage = Gate::allows('create', Task::class);
-        $tasks = Task::query()->get()->sortBy(fn (Task $task): string => Str::lower(Str::ascii($task->name)));
+        $tasks = Task::query()
+            ->with(['household', 'lastCompletion.member'])
+            ->get()
+            ->sortBy(fn (Task $task): string => Str::lower(Str::ascii($task->name)));
 
         return Inertia::render('tasks/Index', [
             'tasks' => $this->present($tasks->where('active', true)),
             'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false)) : [],
             'canManage' => $canManage,
+            'today' => HouseholdTime::today($this->household($current))->toDateString(),
         ]);
     }
 
@@ -159,7 +165,12 @@ class TaskController extends Controller
     private function present(Collection $tasks): array
     {
         return array_values($tasks->map(
-            fn (Task $task): array => $task->only(['id', 'name', 'emoji', 'points', 'interval_days']),
+            fn (Task $task): array => [
+                ...$task->only(['id', 'name', 'emoji', 'points', 'interval_days']),
+                'last_done_on' => $task->lastCompletion?->done_on,
+                'last_done_by' => $task->lastCompletion?->member->name,
+                'next_due_on' => CompletionReport::nextDueOn($task),
+            ],
         )->all());
     }
 
