@@ -25,6 +25,19 @@ class HouseholdTime
         return $instant->toImmutable()->setTimezone($household->timezone)->startOfDay();
     }
 
+    /**
+     * Whether an hour of today, from 0 to 23, is the current one. Each hour
+     * comes once a day, also when the clocks change. One that is skipped is
+     * the next one, and one that repeats is the first of the two.
+     */
+    public static function isHourNow(Household $household, int $hour): bool
+    {
+        $start = self::today($household)->setTime($hour, 0)->getTimestamp();
+        $now = CarbonImmutable::now()->getTimestamp();
+
+        return $start <= $now && $now < $start + 3600;
+    }
+
     /** The start of the first day of this month. */
     public static function thisMonth(Household $household): CarbonImmutable
     {

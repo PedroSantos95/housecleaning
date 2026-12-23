@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -8,10 +9,13 @@ import { t } from '@/lib/i18n';
 import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
+import { edit as editReminders } from '@/routes/reminder';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
+const page = usePage();
+
+const sidebarNavItems = computed<NavItem[]>(() => [
     {
         title: t('profile.title'),
         href: editProfile(),
@@ -20,11 +24,15 @@ const sidebarNavItems: NavItem[] = [
         title: t('security.title'),
         href: editSecurity(),
     },
+    // Reminders are about the tasks of a household.
+    ...(page.props.auth.member
+        ? [{ title: t('reminder.title'), href: editReminders() }]
+        : []),
     {
         title: t('appearance.title'),
         href: editAppearance(),
     },
-];
+]);
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
 </script>

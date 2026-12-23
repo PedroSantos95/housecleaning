@@ -21,17 +21,30 @@ use Illuminate\Support\Carbon;
  * @property MemberColor $color
  * @property string|null $emoji
  * @property Carbon|null $removed_at
+ * @property int|null $reminder_hour The hour of the daily email, in the timezone of the household. Null when it is off.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $user
  */
-#[Fillable(['user_id', 'name', 'role', 'color', 'emoji', 'removed_at'])]
+#[Fillable(['user_id', 'name', 'role', 'color', 'emoji', 'removed_at', 'reminder_hour'])]
 class Member extends HouseholdOwnedModel
 {
     /** @use HasFactory<MemberFactory> */
     use HasFactory;
 
     public const int MAX_NAME_LENGTH = 60;
+
+    protected static function booted(): void
+    {
+        parent::booted();
+
+        // Whoever takes the place of someone else did not ask for the email.
+        static::updating(function (self $member): void {
+            if ($member->isDirty('user_id')) {
+                $member->reminder_hour = null;
+            }
+        });
+    }
 
     /**
      * @return BelongsTo<User, $this>
@@ -60,6 +73,7 @@ class Member extends HouseholdOwnedModel
             'role' => MemberRole::class,
             'color' => MemberColor::class,
             'removed_at' => 'datetime',
+            'reminder_hour' => 'integer',
         ];
     }
 }

@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ReminderController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +26,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+
+    Route::middleware(EnsureUserHasHousehold::class)->group(function () {
+        Route::get('settings/reminders', [ReminderController::class, 'edit'])->name('reminder.edit');
+        Route::patch('settings/reminders', [ReminderController::class, 'update'])->name('reminder.update');
+    });
 });
+
+// The link in each reminder email. It works signed out, so the signature decides.
+Route::get('reminders/off/{user}', [ReminderController::class, 'turnOff'])
+    ->whereNumber('user')
+    ->middleware('signed')
+    ->name('reminder.off');
 
 Route::get('.well-known/passkey-endpoints', function () {
     return response()->json([

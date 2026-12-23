@@ -7,6 +7,7 @@ use App\Models\Scopes\HouseholdScope;
 use Closure;
 use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -59,6 +60,19 @@ class Household extends Model
     public function activeMembers(): HasMany
     {
         return $this->members()->whereNull('removed_at');
+    }
+
+    /**
+     * The active members who want the daily email and can get it. They have an
+     * account with a verified address.
+     *
+     * @return HasMany<Member, $this>
+     */
+    public function membersToRemind(): HasMany
+    {
+        return $this->activeMembers()
+            ->whereNotNull('reminder_hour')
+            ->whereHas('user', fn (Builder $query) => $query->whereNotNull('email_verified_at'));
     }
 
     /**
