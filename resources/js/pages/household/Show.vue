@@ -11,11 +11,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { useHousehold } from '@/composables/useHousehold';
 import { t } from '@/lib/i18n';
 import { show, update } from '@/routes/household';
-import type { Invitation, Member } from '@/types';
+import type { Invitation, ListedMember } from '@/types';
 
 defineProps<{
     canUpdate: boolean;
-    members: (Member & { canRemove: boolean })[];
+    members: ListedMember[];
     invitations: Invitation[] | null;
     isFull: boolean;
 }>();
@@ -35,11 +35,12 @@ const household = useHousehold();
     <div class="max-w-2xl space-y-10 px-4 py-6">
         <Heading :title="household.name" class="mb-0" />
 
-        <HouseholdMembers :members="members" />
+        <HouseholdMembers :members="members" :can-add="canUpdate && !isFull" />
 
         <HouseholdInvitations
             v-if="invitations !== null"
             :invitations="invitations"
+            :members="members"
             :is-full="isFull"
         />
 

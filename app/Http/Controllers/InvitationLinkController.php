@@ -82,6 +82,7 @@ class InvitationLinkController extends Controller
     {
         return Inertia::render('invitation/Show', [
             'householdName' => $refusal === null ? $invitation?->household->name : null,
+            'memberName' => $refusal === null ? $invitation?->freePlace()?->name : null,
             'refusal' => $refusal,
         ]);
     }

@@ -31,12 +31,19 @@ class Member extends HouseholdOwnedModel
     /** @use HasFactory<MemberFactory> */
     use HasFactory;
 
+    public const int MAX_NAME_LENGTH = 60;
+
     /**
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function hasAccount(): bool
+    {
+        return $this->user_id !== null;
     }
 
     public function isAdmin(): bool

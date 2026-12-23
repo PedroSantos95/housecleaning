@@ -2,7 +2,7 @@
 import { Form, usePage } from '@inertiajs/vue3';
 import { Check, Copy, Link2, Share2 } from '@lucide/vue';
 import { useClipboard, useShare } from '@vueuse/core';
-import { computed } from 'vue';
+import { computed, nextTick, useTemplateRef, watch } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,10 +12,11 @@ import { useHousehold } from '@/composables/useHousehold';
 import { dayOf, formatDay, timeOf } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { destroy, store } from '@/routes/invitation';
-import type { Invitation } from '@/types';
+import type { Invitation, Member } from '@/types';
 
-defineProps<{
+const props = defineProps<{
     invitations: Invitation[];
+    members: Member[];
     isFull: boolean;
 }>();
 
@@ -23,6 +24,16 @@ const page = usePage();
 const household = useHousehold();
 // The server only sends the link in the answer that creates it.
 const link = computed(() => page.flash.invitationUrl);
+const linkBox = useTemplateRef('linkBox');
+
+// A personal invitation is created from the member list, further up. Centred,
+// because the bottom navigation covers the edge of the screen.
+watch(link, async (url) => {
+    if (url) {
+        await nextTick();
+        linkBox.value?.scrollIntoView({ block: 'center' });
+    }
+});
 
 // `legacy` also copies where the clipboard needs HTTPS and there is none.
 const { copy, copied } = useClipboard({ legacy: true });
@@ -39,6 +50,19 @@ async function shareLink(url: string): Promise<void> {
     } catch {
         // The person closed the share sheet.
     }
+}
+
+/** Whose place a personal invitation hands over. */
+function placeOf(invitation: Invitation): string | undefined {
+    return props.members.find(({ id }) => id === invitation.member_id)?.name;
+}
+
+function revokeLabel(invitation: Invitation): string {
+    const name = placeOf(invitation);
+
+    return name === undefined
+        ? t('invitation.revoke_label', expiry(invitation))
+        : t('invitation.revoke_label_for', { name, ...expiry(invitation) });
 }
 
 function expiry(invitation: Invitation): { day: string; time: string } {
@@ -81,12 +105,19 @@ function expiry(invitation: Invitation): { day: string; time: string } {
 
         <div
             v-if="link"
+            ref="linkBox"
             class="space-y-3 rounded-lg border bg-muted/50 p-3"
             role="status"
             data-test="invitation-link"
         >
             <div class="grid gap-2">
-                <Label for="invitation-link">{{ t('invitation.link') }}</Label>
+                <Label for="invitation-link">{{
+                    page.flash.invitationFor
+                        ? t('invitation.link_for', {
+                              name: page.flash.invitationFor,
+                          })
+                        : t('invitation.link')
+                }}</Label>
                 <Input
                     id="invitation-link"
                     :model-value="link"
@@ -133,7 +164,15 @@ function expiry(invitation: Invitation): { day: string; time: string } {
             >
                 <Link2 class="mx-2.5 size-5 shrink-0 text-muted-foreground" />
                 <div class="min-w-0 flex-1 text-sm">
-                    <p class="font-medium">{{ t('invitation.pending') }}</p>
+                    <p class="truncate font-medium">
+                        {{
+                            placeOf(invitation) === undefined
+                                ? t('invitation.pending')
+                                : t('invitation.pending_for', {
+                                      name: placeOf(invitation) ?? '',
+                                  })
+                        }}
+                    </p>
                     <p class="text-muted-foreground">
                         {{ t('invitation.expires', expiry(invitation)) }}
                     </p>
@@ -147,9 +186,7 @@ function expiry(invitation: Invitation): { day: string; time: string } {
                         type="submit"
                         variant="ghost"
                         :disabled="processing"
-                        :aria-label="
-                            t('invitation.revoke_label', expiry(invitation))
-                        "
+                        :aria-label="revokeLabel(invitation)"
                     >
                         {{ t('invitation.revoke') }}
                     </Button>

@@ -57,10 +57,12 @@ class HouseholdController extends Controller
             'canUpdate' => Gate::allows('update', $household),
             'members' => $household->activeMembers()->orderBy('id')->get()->map(fn (Member $member): array => [
                 ...$member->only(['id', 'name', 'role', 'color', 'emoji']),
+                'hasAccount' => $member->hasAccount(),
+                'canUpdate' => Gate::allows('update', $member),
                 'canRemove' => Gate::allows('delete', $member),
             ]),
             'invitations' => Gate::allows('viewAny', Invitation::class)
-                ? Invitation::query()->pending()->orderBy('expires_at')->orderBy('id')->get(['id', 'expires_at'])
+                ? Invitation::query()->pending()->orderBy('expires_at')->orderBy('id')->get(['id', 'member_id', 'expires_at'])
                 : null,
             'isFull' => $household->isFull(),
         ]);

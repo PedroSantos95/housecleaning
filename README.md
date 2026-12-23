@@ -2,7 +2,7 @@
 
 Household chores as a monthly points game. Members mark tasks as done, earn the points the admin gave each task, and the month's top scorer wins a prize. It replaces a shared spreadsheet.
 
-A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link and remove members. The other four pages are empty for now. Members without an account, tasks, points and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
+A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. The other four pages are empty for now. Tasks, points and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
 
 ## Stack
 
@@ -34,13 +34,19 @@ To add a kind of record that belongs to a household:
 
 A removed member keeps its row, with `removed_at` set and no user, so past records can still show the name. Use `$household->activeMembers()` for the people who take part now and `$household->members()` when removed ones count too. A household has at most 10 active members, one for each colour. The admin cannot be removed and cannot delete their account while other members have one, so a household always has an admin.
 
+Active members have different names, ignoring case. The admin gets an error for a taken name. A person who joins with a taken name gets a number after it, and the admin can rename them. Put every change that depends on the list of members inside `$household->changeMembers()`, which locks the household.
+
+A member without an account has no user, so `$member->user` is null. Check `$member->hasAccount()` before sending an email or a notification.
+
 In Vue, `useHousehold()` gives the household and `auth.member` in the page props gives the signed-in member. Use the interface only to hide what a member cannot do. The policy decides.
 
 ## Invitations
 
 An invitation is a link for one person. It works once, for 7 days, until the admin revokes it. Only the SHA-256 hash of its token is stored, so the link is shown once, right after it is created.
 
-Opening `/invitations/{token}` remembers the invitation and moves to `/invitation`, which has no token in its address. `PendingInvitation` keeps it in the session and, from sign-in on, in `users.invitation_id`, so it survives verifying the email in another browser. A person joins when they sign in or verify their email, through `JoinInvitedHousehold`. Someone already signed in confirms with a button. Every path goes through `AcceptInvitation`, which locks the invitation and the household. `InvitationRefusal` lists the reasons a link can be refused.
+Opening `/invitations/{token}` remembers the invitation and moves to `/invitation`, which has no token in its address. `PendingInvitation` keeps it in the session and, from sign-in on, in `users.invitation_id`, so it survives verifying the email in another browser. A person joins when they sign in or verify their email, through `JoinInvitedHousehold`. Someone already signed in confirms with a button. Every path goes through `AcceptInvitation`, which locks the household and the invitation. `InvitationRefusal` lists the reasons a link can be refused.
+
+An invitation with a `member_id` is personal. It hands the place of a member without an account to whoever accepts it. The member keeps its name, colour and records, and nobody is added, so it also works in a full household. When the place is taken or the member is removed, the other links to it are revoked.
 
 `Invitation::forLinkHolder()` is the one query that crosses households, because the person holding a link is not in the household yet. The application does not log tokens. A web server in front of it should leave `/invitations/*` out of its access log.
 

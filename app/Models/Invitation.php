@@ -13,8 +13,10 @@ use Illuminate\Support\Carbon;
 use SensitiveParameter;
 
 /**
- * A link that lets one person join the household. Only the hash of its token
- * is stored, so the link can be shown once, when it is created.
+ * A link that lets one person join the household. With a `member_id` it is a
+ * personal one, which hands over the place of a member without an account.
+ * Only the hash of its token is stored, so the link can be shown once, when it
+ * is created.
  *
  * @property int $id
  * @property int $created_by_id
@@ -74,6 +76,29 @@ class Invitation extends HouseholdOwnedModel
     }
 
     /**
+     * The place a personal invitation hands over, or null when it is not free:
+     * the member was removed or already has an account.
+     */
+    public function freePlace(): ?Member
+    {
+        return $this->member_id === null
+            ? null
+            : $this->household->activeMembers()->whereNull('user_id')->find($this->member_id);
+    }
+
+    /**
+     * Revoke the links to a place that is no longer free.
+     */
+    public static function revokeForPlace(Member $member): void
+    {
+        // The person who takes the place holds a link and has no household yet.
+        self::forLinkHolder()
+            ->where('member_id', $member->id)
+            ->pending()
+            ->update(['revoked_at' => now()]);
+    }
+
+    /**
      * Why the person cannot join with this invitation, or null when they can.
      */
     public function refusalFor(?User $user): ?InvitationRefusal
@@ -82,8 +107,9 @@ class Invitation extends HouseholdOwnedModel
             $this->accepted_at !== null => InvitationRefusal::Used,
             $this->revoked_at !== null => InvitationRefusal::Revoked,
             $this->expires_at <= now() => InvitationRefusal::Expired,
+            $this->member_id !== null && $this->freePlace() === null => InvitationRefusal::Revoked,
             $user?->member !== null => InvitationRefusal::AlreadyMember,
-            $this->household->isFull() => InvitationRefusal::Full,
+            $this->member_id === null && $this->household->isFull() => InvitationRefusal::Full,
             default => null,
         };
     }

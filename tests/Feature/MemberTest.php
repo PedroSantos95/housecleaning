@@ -41,6 +41,8 @@ class MemberTest extends TestCase
                         'role' => 'member',
                         'color' => $this->member->color->value,
                         'emoji' => null,
+                        'hasAccount' => true,
+                        'canUpdate' => $canRemove,
                         'canRemove' => $canRemove,
                     ]),
                 );

@@ -39,6 +39,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])
             ->whereNumber('invitation')
             ->name('invitation.destroy');
+        Route::post('members', [MemberController::class, 'store'])->name('member.store');
+        Route::patch('members/{member}', [MemberController::class, 'update'])
+            ->whereNumber('member')
+            ->name('member.update');
+        Route::post('members/{member}/invitations', [InvitationController::class, 'storeForMember'])
+            ->whereNumber('member')
+            ->name('member.invite');
         Route::delete('members/{member}', [MemberController::class, 'destroy'])
             ->whereNumber('member')
             ->name('member.destroy');

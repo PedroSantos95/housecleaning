@@ -24,8 +24,17 @@ export type Member = {
     emoji: string | null;
 };
 
+/** A member in the list on Casa, with what the viewer can do to it. */
+export type ListedMember = Member & {
+    hasAccount: boolean;
+    canUpdate: boolean;
+    canRemove: boolean;
+};
+
 export type Invitation = {
     id: number;
+    /** The member whose place it hands over, in a personal invitation. */
+    member_id: number | null;
     expires_at: string;
 };
 

@@ -5,6 +5,7 @@
 - Household records extend `HouseholdOwnedModel` and their policies extend `HouseholdOwnedPolicy`. Do not filter by household by hand or lift the scope to reach another household. The README section "Household data" has the steps.
 - `Invitation::forLinkHolder()` is the only exception to the household scope, for a person who holds an invitation link. Keep invitation tokens out of logs, the database and test output.
 - Removing a member sets `removed_at`. Never delete member rows, and use `activeMembers()` for people who take part now. A household always keeps its admin.
+- A member may have no account. Never assume `$member->user` exists, and skip these members in emails and notifications. Names are unique among active members, so add, rename and remove members inside `$household->changeMembers()`.
 - Use English identifiers and pt-PT interface copy through `lang/pt_PT.json`, with `__()` in PHP and `t()` in Vue. Use Vue, TypeScript, Inertia and existing UI components. Regenerate Wayfinder routes through the build.
 - Points belong to household members, who may have no account. Copy points onto each record and compute totals as sums over records, never as stored counters.
 - Store times in UTC. Day and month boundaries follow the household timezone, Europe/Lisbon by default. Use `HouseholdTime` and `lib/dates` for them.

@@ -10,21 +10,38 @@ import type { Auth, InvitationRefusal } from '@/types';
 
 type Props = {
     householdName: string | null;
+    /** Whose place a personal invitation hands over. */
+    memberName: string | null;
     refusal: InvitationRefusal | null;
 };
 
 const props = defineProps<Props>();
 
 defineOptions({
-    layout: ({ householdName, refusal, auth }: Props & { auth: Auth }) =>
+    layout: ({
+        householdName,
+        memberName,
+        refusal,
+        auth,
+    }: Props & { auth: Auth }) =>
         refusal === null
             ? {
                   title: t('invitation.title', {
                       household: householdName ?? '',
                   }),
-                  description: auth.user
-                      ? t('invitation.member_text')
-                      : t('invitation.guest_text'),
+                  description:
+                      memberName === null
+                          ? t(
+                                auth.user
+                                    ? 'invitation.member_text'
+                                    : 'invitation.guest_text',
+                            )
+                          : t(
+                                auth.user
+                                    ? 'invitation.member_place_text'
+                                    : 'invitation.guest_place_text',
+                                { name: memberName },
+                            ),
               }
             : {
                   title: t(`invitation.${refusal}_title`),

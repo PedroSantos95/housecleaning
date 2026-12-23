@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\MemberColor;
 use App\Models\Scopes\HouseholdScope;
+use Closure;
 use Database\Factories\HouseholdFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * The tenant. Every other household record hangs from it through
@@ -54,6 +57,52 @@ class Household extends Model
     public function activeMembers(): HasMany
     {
         return $this->members()->whereNull('removed_at');
+    }
+
+    /**
+     * Run a change to the members while no other one runs, so that the limit,
+     * the colours and the names are checked against the final list.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $change
+     * @return TReturn
+     */
+    public function changeMembers(Closure $change): mixed
+    {
+        return DB::transaction(function () use ($change): mixed {
+            self::query()->whereKey($this->id)->lockForUpdate()->sole();
+
+            return $change();
+        });
+    }
+
+    /**
+     * Whether another active member has this name. Upper and lower case count
+     * as the same, in PHP because SQLite only folds unaccented letters.
+     */
+    public function hasMemberNamed(string $name, ?Member $except = null): bool
+    {
+        $key = Str::lower(Str::squish($name));
+
+        return $this->activeMembers()->get()->contains(
+            fn (Member $member): bool => ! $member->is($except) && Str::lower(Str::squish($member->name)) === $key,
+        );
+    }
+
+    /**
+     * The name, with a number after it when an active member already has it.
+     * For a person who joins with the name of their account.
+     */
+    public function freeMemberName(string $name): string
+    {
+        $free = $name;
+
+        for ($number = 2; $this->hasMemberNamed($free); $number++) {
+            $free = Str::substr($name, 0, 240).' '.$number;
+        }
+
+        return $free;
     }
 
     /**

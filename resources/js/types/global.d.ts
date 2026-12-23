@@ -25,6 +25,7 @@ declare module '@inertiajs/core' {
         flashDataType: {
             toast?: FlashToast;
             invitationUrl?: string;
+            invitationFor?: string | null;
         };
     }
 }
