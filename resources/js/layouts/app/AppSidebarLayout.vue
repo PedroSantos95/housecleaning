@@ -30,6 +30,12 @@ withDefaults(defineProps<Props>(), {
         <BottomNav />
         <CelebrationLayer />
         <!-- On a phone, keep messages above the bottom navigation. -->
-        <Toaster :mobile-offset="{ bottom: '5rem' }" />
+        <Toaster
+            :offset="{
+                bottom: 'calc(1.5rem + var(--safe-bottom))',
+                right: 'calc(1.5rem + var(--safe-right))',
+            }"
+            :mobile-offset="{ bottom: 'calc(5rem + var(--safe-bottom))' }"
+        />
     </AppShell>
 </template>

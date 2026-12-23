@@ -11,7 +11,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 <template>
     <nav
         v-if="navigation.length > 0"
-        class="fixed inset-x-0 bottom-0 z-10 flex h-16 border-t bg-background md:hidden"
+        class="fixed inset-x-0 bottom-0 z-10 flex h-[calc(4rem+var(--safe-bottom))] border-t bg-background pr-(--safe-right) pb-(--safe-bottom) pl-(--safe-left) md:hidden"
         :aria-label="t('common.menu')"
         data-test="bottom-nav"
     >

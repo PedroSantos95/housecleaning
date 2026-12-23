@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
 import { store } from '@/routes/login';
+import { login as passkeyLogin, loginOptions } from '@/routes/passkey';
 import { request } from '@/routes/password';
 import PasskeyVerify from '@/components/PasskeyVerify.vue';
 import { t } from '@/lib/i18n';
@@ -25,6 +27,9 @@ defineProps<{
     status?: string;
     canResetPassword: boolean;
 }>();
+
+// On by default, or the installed app would ask for the password each day.
+const remember = ref(true);
 </script>
 
 <template>
@@ -37,7 +42,14 @@ defineProps<{
         {{ status }}
     </div>
 
-    <PasskeyVerify />
+    <!-- It reads its routes once, so a new choice needs a new one. -->
+    <PasskeyVerify
+        :key="String(remember)"
+        :routes="{
+            options: loginOptions(),
+            submit: passkeyLogin({ query: { remember: remember ? 1 : 0 } }),
+        }"
+    />
 
     <Form
         v-bind="store.form()"
@@ -86,7 +98,12 @@ defineProps<{
 
             <div class="flex items-center justify-between">
                 <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
+                    <Checkbox
+                        id="remember"
+                        v-model="remember"
+                        name="remember"
+                        :tabindex="3"
+                    />
                     <span>{{ t('login.remember') }}</span>
                 </Label>
             </div>

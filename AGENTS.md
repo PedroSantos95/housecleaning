@@ -18,6 +18,7 @@
 - Only `MonthCloser` creates a `MonthResult`, and nothing edits or deletes one. Read a closed month from it, with the names and colours it copied, never from the current members or tasks. Put every change that counts for a month under the lock of the household. The README section "Closing a month" explains why.
 - Read the recap of a closed month from `MonthRecap`, and who led a day from `CompletionReport::dayLeaders()`. Draw months with `MonthCalendar.vue` and `weeksOf()`. Read a month of Calendário from `CalendarMonth`, in one go and never a query for each day. The README sections "Recap of a month", "Month grid" and "Calendário" have the rules.
 - Email members only through `$household->membersToRemind()` or an equal check for an account and a verified address. A new daily email saves its day under a unique index before sending, and its failures are logged with the member id only. The README section "Reminders" has the contract.
+- The app is installed on phones. Give a full-screen layout the `safe-area` class, and add `--safe-*` to anything `fixed` or `sticky` at an edge. Do not add a service worker that caches pages or answers. The README section "Installed on a phone" has the rules.
 - Store times in UTC. Day and month boundaries follow the household timezone, Europe/Lisbon by default. Use `HouseholdTime` and `lib/dates` for them.
 - Do not commit household data, keys or generated reports. Use synthetic fixtures in tests.
 - Run the README checks before handoff. Report anything skipped. Never run destructive database resets against user data.

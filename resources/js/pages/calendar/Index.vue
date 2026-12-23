@@ -156,7 +156,7 @@ function openDay(day: string): void {
     <Dialog v-model:open="isDayOpen">
         <DialogContent
             v-if="openedDay !== null"
-            class="max-h-[85dvh] overflow-y-auto px-4"
+            class="max-h-[min(85dvh,100dvh-2rem-2*max(var(--safe-top),var(--safe-bottom)))] overflow-y-auto px-4"
             data-test="day-detail"
         >
             <DialogHeader>

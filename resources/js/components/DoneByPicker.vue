@@ -38,7 +38,7 @@ function nameOf(member: MemberChoice): string {
 <template>
     <div
         v-if="current && members.length > 1"
-        class="sticky top-0 z-20 -mx-4 flex items-center gap-3 border-b bg-background px-4 py-2"
+        class="sticky top-(--safe-top) z-20 -mx-4 flex items-center gap-3 border-b bg-background px-4 py-2"
         data-test="done-by"
     >
         <span id="done-by-label" class="shrink-0 text-sm font-medium">{{

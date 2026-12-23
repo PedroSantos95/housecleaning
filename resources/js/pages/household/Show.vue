@@ -4,6 +4,7 @@ import Heading from '@/components/Heading.vue';
 import HouseholdInvitations from '@/components/HouseholdInvitations.vue';
 import HouseholdMembers from '@/components/HouseholdMembers.vue';
 import InputError from '@/components/InputError.vue';
+import InstallInstructions from '@/components/InstallInstructions.vue';
 import OverdueBonusSetting from '@/components/OverdueBonusSetting.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -84,5 +85,7 @@ const household = useHousehold();
                 {{ t('common.save') }}
             </Button>
         </Form>
+
+        <InstallInstructions />
     </div>
 </template>

@@ -10,6 +10,20 @@ export type UseAppearanceReturn = {
     updateAppearance: (value: Appearance) => void;
 };
 
+/** The bar of the phone above the page follows the theme of the app. */
+function updateThemeColor(): void {
+    const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="theme-color"]',
+    );
+
+    if (meta === null) {
+        return;
+    }
+
+    const isDark = document.documentElement.classList.contains('dark');
+    meta.content = (isDark ? meta.dataset.dark : meta.dataset.light) ?? '';
+}
+
 export function updateTheme(value: Appearance): void {
     if (typeof window === 'undefined') {
         return;
@@ -28,6 +42,8 @@ export function updateTheme(value: Appearance): void {
     } else {
         document.documentElement.classList.toggle('dark', value === 'dark');
     }
+
+    updateThemeColor();
 }
 
 const setCookie = (name: string, value: string, days = 365) => {

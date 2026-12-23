@@ -25,7 +25,12 @@ onUnmounted(router.on('navigate', () => setOpenMobile(false)));
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
+    <!-- On a phone held sideways it stays beside the notch. -->
+    <Sidebar
+        collapsible="icon"
+        variant="inset"
+        class="left-(--safe-left) pt-[calc(0.5rem+var(--safe-top))] pb-[calc(0.5rem+var(--safe-bottom))]"
+    >
         <SidebarHeader>
             <SidebarMenu>
                 <SidebarMenuItem>

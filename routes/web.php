@@ -12,6 +12,7 @@ use App\Http\Controllers\MonthlyPrizeController;
 use App\Http\Controllers\MonthResultController;
 use App\Http\Controllers\PointsProposalController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\WebManifestController;
 use App\Http\Middleware\CloseEndedMonths;
 use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Auth::check() ? to_route('dashboard') : Inertia::render('Welcome'))->name('home');
+
+// Browsers ask for it without cookies, so it must not start a session.
+Route::get('manifest.webmanifest', WebManifestController::class)->withoutMiddleware('web')->name('manifest');
 
 // The link carries the token. The page after it does not.
 Route::middleware('throttle:invitations')->group(function () {

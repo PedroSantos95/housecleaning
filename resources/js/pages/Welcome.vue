@@ -10,7 +10,7 @@ import { login, register } from '@/routes';
     <Head :title="t('welcome.title')" />
 
     <main
-        class="flex min-h-svh flex-col items-center justify-center gap-8 bg-background p-6 text-center"
+        class="flex min-h-svh flex-col items-center justify-center gap-8 safe-area bg-background p-6 text-center"
     >
         <div class="flex items-center gap-3 text-xl font-semibold">
             <AppLogoIcon class="size-9" />

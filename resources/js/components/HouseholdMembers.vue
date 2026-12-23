@@ -196,7 +196,7 @@ function describe(member: ListedMember): string {
         <Dialog v-model:open="isEditOpen">
             <DialogContent
                 v-if="edited"
-                class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+                class="max-h-[calc(100dvh-2rem-2*max(var(--safe-top),var(--safe-bottom)))] overflow-y-auto"
             >
                 <EditMemberForm
                     :member="edited"
