@@ -2,7 +2,7 @@
 
 Household chores as a monthly points game. Members mark tasks as done, earn the points the admin gave each task, and the month's top scorer wins a prize. It replaces a shared spreadsheet.
 
-A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. Any member marks a task as done with one tap and earns its points. Hoje shows the tasks that are overdue, due today and due in the next 7 days, most overdue first, with the same button. Calendário and Classificação are empty for now. Scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
+A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. Any member marks a task as done with one tap and earns its points. The confirmation offers «Anular» for a few seconds, and the arrow beside the button records one of the last 7 days instead of today. Registos, opened from Hoje and Tarefas, lists the records of the month and removes the wrong ones. Members see their own there and the admin sees everyone's. Hoje shows the tasks that are overdue, due today and due in the next 7 days, most overdue first, with the same button. Calendário and Classificação are empty for now. Scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
 
 ## Stack
 
@@ -64,16 +64,21 @@ A household without tasks can add a starter set, one example for each frequency.
 
 A `Completion` says that a member did a task on a day and earned its points. It copies the name and the points of the task, so later changes to the task do not touch it. `member_id` earned the points and `logged_by_member_id` entered the record. `done_on` is a calendar day in the timezone of the household, kept as text such as `2027-01-05`. Any member can mark any active task at any time, also when it is not due or was already done today.
 
-`App\Support\CompletionService` is the only code that creates or removes completions. `record()` also takes another member and an earlier day. Nothing sends those yet, so a caller that does has to check them first. Removing one is a soft delete, and removed ones never count.
+`App\Support\CompletionService` is the only code that creates or removes completions. `record()` takes an earlier day and refuses the ones that are not open. It also takes another member. Nothing sends that yet, so a caller that does has to check who may be chosen first. `remove()` is a soft delete, and removed ones never count and cannot be restored.
 
-Each press of the button has an idempotency key. A repeated request with the same key returns the first record instead of making a second one, and a unique index settles two that arrive together. `CompleteTaskButton.vue` keeps its key until a request succeeds, so a retry after a lost connection is safe. It also ignores taps for a moment after a success, so a double tap counts once. A key was chosen over refusing equal records within a few seconds, because it works for a slow retry too and never refuses a real second time.
+A day is open when it is today or one of the 7 days before it, and falls in the current month. `CompletionService::earlierDays()` lists the ones before today for the screens. A record can be removed while its month is open, by the member who earned its points or by the admin. `HouseholdTime::isMonthOpen()` is the only place that says which months are open, so change it there.
+
+Each press of the button has an idempotency key. A repeated request with the same key returns the first record instead of making a second one, and a unique index settles two that arrive together. `CompleteTaskButton.vue` keeps a key for each day until a request succeeds, so a retry after a lost connection is safe. It also ignores taps for a moment after a success, so a double tap counts once. A key was chosen over refusing equal records within a few seconds, because it works for a slow retry too and never refuses a real second time.
 
 `App\Support\CompletionReport` has the figures the screens share. Do not work them out elsewhere.
 
 - `nextDueOn()` is the day a task is due again: its interval after the latest day it was done, or the day it was created when it never was. Load `lastCompletion` first for a list.
+  It follows the latest day and not the latest entry, so recording an earlier day never moves it back.
 - `dueTasks()` gives the active tasks that are overdue, due today and due in the next 7 days, in the order to show them.
 - `pointsByMember()` gives the points of each member between two days.
 - `pointsByDay()` gives the points of each member on each day between two days.
+
+Send requests that add or remove records through `enqueue()` in `@/lib/completions`, one at a time, because their answers share one session. `removeCompletion()` there takes back a record. A flashed toast with the id of a record in `undo` shows «Anular».
 
 `TaskRow.vue` shows one task with its emoji, name, points, a short note and a slot for a button. Use it for rows on other screens too. In Hoje a marked row moves away and another takes its place, so the page ignores taps for half a second after the rows change. Do the same on any list where marking a task moves the rows.
 

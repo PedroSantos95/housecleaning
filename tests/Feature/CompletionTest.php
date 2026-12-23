@@ -55,6 +55,7 @@ class CompletionTest extends TestCase
                 ->assertInertiaFlash('toast', [
                     'type' => 'success',
                     'message' => 'Ganhou 3 pontos: «Lavar a loiça».',
+                    'undo' => Completion::query()->max('id'),
                 ]);
 
             $this->assertDatabaseHas('completions', [
@@ -193,7 +194,6 @@ class CompletionTest extends TestCase
             'logged_by_member_id' => $this->admin->id,
             'household_id' => $this->other->household_id,
             'points' => 100,
-            'done_on' => '2026-12-01',
         ])->assertSessionHasNoErrors();
 
         $completion = Completion::query()->sole();

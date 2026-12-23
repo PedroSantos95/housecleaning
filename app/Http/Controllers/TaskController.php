@@ -7,6 +7,7 @@ use App\Http\Requests\TaskRequest;
 use App\Models\Household;
 use App\Models\Task;
 use App\Support\CompletionReport;
+use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\HouseholdTime;
 use Illuminate\Database\Eloquent\Collection;
@@ -27,6 +28,7 @@ class TaskController extends Controller
      */
     public function index(CurrentHousehold $current): Response
     {
+        $household = $this->household($current);
         $canManage = Gate::allows('create', Task::class);
         $tasks = Task::query()
             ->with(['household', 'lastCompletion.member'])
@@ -37,7 +39,8 @@ class TaskController extends Controller
             'tasks' => $this->present($tasks->where('active', true)),
             'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false)) : [],
             'canManage' => $canManage,
-            'today' => HouseholdTime::today($this->household($current))->toDateString(),
+            'today' => HouseholdTime::today($household)->toDateString(),
+            'earlierDays' => CompletionService::earlierDays($household),
         ]);
     }
 

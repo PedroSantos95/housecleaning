@@ -30,4 +30,16 @@ class HouseholdTime
     {
         return CarbonImmutable::now($household->timezone)->startOfMonth();
     }
+
+    /**
+     * Whether the month of a day still takes changes, such as adding and
+     * removing records. Only the current one does. Every rule about closed
+     * months asks here.
+     *
+     * @param  CarbonInterface  $day  A day in the timezone of the household.
+     */
+    public static function isMonthOpen(Household $household, CarbonInterface $day): bool
+    {
+        return $day->format('Y-m') === self::thisMonth($household)->format('Y-m');
+    }
 }

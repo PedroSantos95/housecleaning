@@ -50,6 +50,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('completions', [CompletionController::class, 'store'])->name('completion.store');
         });
 
+        Route::get('completions', [CompletionController::class, 'index'])->name('completions');
+        Route::delete('completions/{completion}', [CompletionController::class, 'destroy'])
+            ->whereNumber('completion')
+            // A repeated request for a removed record is not an error.
+            ->withTrashed()
+            ->name('completion.destroy');
+
         Route::post('invitations', [InvitationController::class, 'store'])->name('invitation.store');
         Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])
             ->whereNumber('invitation')

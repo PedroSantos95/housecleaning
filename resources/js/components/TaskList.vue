@@ -17,6 +17,7 @@ import type { ListedTask, Task } from '@/types';
 defineProps<{
     tasks: ListedTask[];
     today: string;
+    earlierDays: string[];
     canManage: boolean;
     inactive?: boolean;
 }>();
@@ -62,7 +63,12 @@ const emit = defineEmits<{
                     >{{ describeDue(task.next_due_on, today) }}</span
                 >
             </component>
-            <CompleteTaskButton v-if="!inactive" :task="task" />
+            <CompleteTaskButton
+                v-if="!inactive"
+                :task="task"
+                :today="today"
+                :earlier-days="earlierDays"
+            />
             <DropdownMenu v-if="canManage">
                 <DropdownMenuTrigger as-child>
                     <Button

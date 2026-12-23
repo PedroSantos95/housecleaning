@@ -3,17 +3,44 @@
 namespace App\Support;
 
 use App\Models\Completion;
+use App\Models\Household;
 use App\Models\Member;
 use App\Models\Task;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
- * The only place that writes completions.
+ * The only place that writes completions. It decides which days take them.
+ * `CompletionPolicy` decides who may.
  */
 class CompletionService
 {
+    /** How many days before today can still be recorded. */
+    public const int EARLIER_DAYS = 7;
+
+    /**
+     * The days before today that take records, latest first.
+     *
+     * @return list<string>
+     */
+    public static function earlierDays(Household $household): array
+    {
+        $today = HouseholdTime::today($household);
+        $days = [];
+
+        foreach (range(1, self::EARLIER_DAYS) as $ago) {
+            $day = $today->subDays($ago);
+
+            if (HouseholdTime::isMonthOpen($household, $day)) {
+                $days[] = $day->toDateString();
+            }
+        }
+
+        return $days;
+    }
+
     /**
      * Record that a task was done, and give its points.
      *
@@ -58,6 +85,10 @@ class CompletionService
             throw ValidationException::withMessages(['task' => __('completion.task_inactive', ['name' => $task->name])]);
         }
 
+        if ($doneOn !== null) {
+            $this->ensureDayIsOpen($task->household, $doneOn);
+        }
+
         // When two equal requests arrive together, the unique index refuses
         // the second and this returns the record of the first.
         return $completions->createOrFirst($key, [
@@ -66,5 +97,43 @@ class CompletionService
             'points' => $task->points,
             'done_on' => ($doneOn ?? HouseholdTime::today($task->household))->toDateString(),
         ]);
+    }
+
+    /**
+     * Take back a record of an open month. It then counts nowhere, and cannot
+     * be restored. Removing it again changes nothing.
+     *
+     * @throws ValidationException
+     */
+    public function remove(Completion $completion): void
+    {
+        if ($completion->trashed()) {
+            return;
+        }
+
+        if (! HouseholdTime::isMonthOpen($completion->household, CarbonImmutable::parse($completion->done_on, 'UTC'))) {
+            throw ValidationException::withMessages(['completion' => __('completion.remove_month_closed')]);
+        }
+
+        $completion->delete();
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function ensureDayIsOpen(Household $household, CarbonInterface $doneOn): void
+    {
+        $day = $doneOn->toDateString();
+        $today = HouseholdTime::today($household)->toDateString();
+
+        if ($day === $today || in_array($day, self::earlierDays($household), true)) {
+            return;
+        }
+
+        throw ValidationException::withMessages(['done_on' => match (true) {
+            $day > $today => __('completion.day_future'),
+            ! HouseholdTime::isMonthOpen($household, $doneOn) => __('completion.day_month_closed'),
+            default => __('completion.day_too_early', ['count' => self::EARLIER_DAYS]),
+        }]);
     }
 }

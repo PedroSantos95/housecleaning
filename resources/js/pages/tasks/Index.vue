@@ -18,7 +18,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { t } from '@/lib/i18n';
 import { groupByFrequency } from '@/lib/tasks';
-import { tasks as index } from '@/routes';
+import { completions, tasks as index } from '@/routes';
 import { create, destroy, starters } from '@/routes/task';
 import type { ListedTask, Task } from '@/types';
 
@@ -29,6 +29,8 @@ const props = defineProps<{
     canManage: boolean;
     /** The day in the household, which the server works out. */
     today: string;
+    /** The days before today that take records. */
+    earlierDays: string[];
 }>();
 
 defineOptions({
@@ -112,6 +114,7 @@ function askToDelete(task: Task): void {
             <TaskList
                 :tasks="group.tasks"
                 :today="today"
+                :earlier-days="earlierDays"
                 :can-manage="canManage"
                 @delete="askToDelete"
             />
@@ -130,11 +133,18 @@ function askToDelete(task: Task): void {
             <TaskList
                 :tasks="inactiveTasks"
                 :today="today"
+                :earlier-days="earlierDays"
                 :can-manage="canManage"
                 inactive
                 @delete="askToDelete"
             />
         </section>
+
+        <Button as-child variant="outline" class="h-11 w-full">
+            <Link :href="completions()" data-test="see-completions">{{
+                t('completion.see_list')
+            }}</Link>
+        </Button>
     </div>
 
     <Dialog v-model:open="isDeleteOpen">

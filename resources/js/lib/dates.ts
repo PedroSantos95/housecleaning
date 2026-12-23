@@ -40,6 +40,14 @@ export function daysBetween(from: string, to: string): number {
     return (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }
 
+/** The name of the weekday, for example `terça-feira`. */
+export function weekdayOf(day: string): string {
+    return new Intl.DateTimeFormat('pt-PT', {
+        timeZone: 'UTC',
+        weekday: 'long',
+    }).format(new Date(day));
+}
+
 /** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
 export function formatDay(day: string): string {
     return day.split('-').reverse().join('/');

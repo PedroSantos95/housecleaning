@@ -22,5 +22,14 @@ export type DueTask = Pick<
     'id' | 'name' | 'emoji' | 'points' | 'next_due_on'
 >;
 
+/** A record of this month, with the name and the points it copied. */
+export type ListedCompletion = Pick<
+    Task,
+    'id' | 'name' | 'emoji' | 'points'
+> & {
+    done_on: string;
+    member_name: string;
+};
+
 /** The groups of `CompletionReport::dueTasks()`, each in the order to show. */
 export type DueGroups = Record<'overdue' | 'today' | 'upcoming', DueTask[]>;

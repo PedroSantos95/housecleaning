@@ -4,7 +4,9 @@ import {
     describeDue,
     describeDueDistance,
     describeLastDone,
+    describePastDay,
     formatPoints,
+    groupByDay,
     groupByFrequency,
 } from '../../resources/js/lib/tasks.ts';
 
@@ -39,6 +41,28 @@ await test('a task says when it was last done and by whom', () => {
     assert.equal(describe(null, null), 'Ainda não foi feita');
     assert.equal(describe('2027-01-05', 'Ana'), 'Feita hoje por Ana');
     assert.equal(describe('2026-12-31', 'Rui'), 'Feita a 31/12/2026 por Rui');
+});
+
+await test('a past day has its name and its date', () => {
+    const describe = (day) => describePastDay(day, '2027-01-05');
+
+    assert.equal(describe('2027-01-05'), 'Hoje, 05/01/2027');
+    assert.equal(describe('2027-01-04'), 'Ontem, 04/01/2027');
+    assert.equal(describe('2027-01-03'), 'Domingo, 03/01/2027');
+    assert.equal(describe('2027-01-01'), 'Sexta-feira, 01/01/2027');
+});
+
+await test('records are grouped by day in the order they come', () => {
+    const records = [
+        { id: 3, done_on: '2027-01-05' },
+        { id: 1, done_on: '2027-01-05' },
+        { id: 2, done_on: '2027-01-02' },
+    ];
+
+    assert.deepEqual(groupByDay(records), [
+        { day: '2027-01-05', completions: [records[0], records[1]] },
+        { day: '2027-01-02', completions: [records[2]] },
+    ]);
 });
 
 await test('a due day is told by its distance from today', () => {

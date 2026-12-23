@@ -22,6 +22,8 @@ class CompletionRequest extends FormRequest
         return [
             // Made by `newIdempotencyKey()`, once for each press of the button.
             'idempotency_key' => ['bail', 'required', 'string', 'between:16,64'],
+            // Today when missing. `CompletionService` decides which days are open.
+            'done_on' => ['bail', 'nullable', 'string', 'date_format:Y-m-d'],
         ];
     }
 
@@ -30,6 +32,9 @@ class CompletionRequest extends FormRequest
      */
     public function messages(): array
     {
-        return ['idempotency_key.*' => __('common.error')];
+        return [
+            'idempotency_key.*' => __('common.error'),
+            'done_on.*' => __('completion.day_invalid'),
+        ];
     }
 }

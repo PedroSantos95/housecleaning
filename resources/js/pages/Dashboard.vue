@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { formatDay } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { describeDueDistance } from '@/lib/tasks';
-import { dashboard, tasks } from '@/routes';
+import { completions, dashboard, tasks } from '@/routes';
 import type { DueGroups } from '@/types';
 
 const props = defineProps<{
@@ -20,6 +20,8 @@ const props = defineProps<{
     canManage: boolean;
     /** The day in the household, which the server works out. */
     today: string;
+    /** The days before today that take records. */
+    earlierDays: string[];
 }>();
 
 defineOptions({
@@ -117,7 +119,11 @@ function ignoreStrayTap(event: MouseEvent): void {
                     :task="task"
                     :detail="describeDueDistance(task.next_due_on, today)"
                 >
-                    <CompleteTaskButton :task="task" />
+                    <CompleteTaskButton
+                        :task="task"
+                        :today="today"
+                        :earlier-days="earlierDays"
+                    />
                 </TaskRow>
             </ul>
         </section>
@@ -125,6 +131,11 @@ function ignoreStrayTap(event: MouseEvent): void {
         <Button as-child variant="outline" class="h-11 w-full">
             <Link :href="tasks()" data-test="all-tasks">{{
                 t('today.all_tasks')
+            }}</Link>
+        </Button>
+        <Button as-child variant="ghost" class="-mt-4 h-11 w-full">
+            <Link :href="completions()" data-test="see-completions">{{
+                t('completion.see_list')
             }}</Link>
         </Button>
     </div>

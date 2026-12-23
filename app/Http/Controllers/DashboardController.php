@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Task;
 use App\Support\CompletionReport;
+use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
 use App\Support\HouseholdTime;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +31,7 @@ class DashboardController extends Controller
             'hasTasks' => $household->tasks()->where('active', true)->exists(),
             'canManage' => Gate::allows('create', Task::class),
             'today' => HouseholdTime::today($household)->toDateString(),
+            'earlierDays' => CompletionService::earlierDays($household),
         ]);
     }
 }

@@ -1,6 +1,11 @@
 import { router } from '@inertiajs/vue3';
 import { toast } from 'vue-sonner';
+import { removeCompletion } from '@/lib/completions';
+import { t } from '@/lib/i18n';
 import type { FlashToast } from '@/types/ui';
+
+/** How long a message that can be undone stays. */
+const UNDO_MS = 8000;
 
 export function initializeFlashToast(): void {
     router.on('flash', (event) => {
@@ -11,6 +16,20 @@ export function initializeFlashToast(): void {
             return;
         }
 
-        toast[data.type](data.message);
+        const { undo } = data;
+
+        toast[data.type](
+            data.message,
+            undo
+                ? {
+                      duration: UNDO_MS,
+                      action: {
+                          label: t('completion.undo'),
+                          onClick: () => removeCompletion(undo),
+                      },
+                      actionButtonStyle: { height: '2.75rem' },
+                  }
+                : undefined,
+        );
     });
 }

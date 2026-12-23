@@ -1,5 +1,5 @@
 import type { ListedTask, Task, TaskInterval } from '@/types/task';
-import { daysBetween, formatDay } from './dates.ts';
+import { daysBetween, formatDay, weekdayOf } from './dates.ts';
 import { t } from './i18n.ts';
 import type { TranslationKey } from './i18n.ts';
 
@@ -52,6 +52,28 @@ export function describeLastDone(
     return task.last_done_on === today
         ? t('completion.last_today', { name })
         : t('completion.last', { day: formatDay(task.last_done_on), name });
+}
+
+/** Name a day up to today, for example «Ontem, 04/01/2027». */
+export function describePastDay(day: string, today: string): string {
+    const weekday = weekdayOf(day);
+    const name =
+        { 0: t('day.today'), 1: t('day.yesterday') }[daysBetween(day, today)] ??
+        weekday.charAt(0).toUpperCase() + weekday.slice(1);
+
+    return `${name}, ${formatDay(day)}`;
+}
+
+/** The records of each day, in the order they come. */
+export function groupByDay<T extends { done_on: string }>(
+    completions: T[],
+): { day: string; completions: T[] }[] {
+    const days = [...new Set(completions.map((done) => done.done_on))];
+
+    return days.map((day) => ({
+        day,
+        completions: completions.filter((done) => done.done_on === day),
+    }));
 }
 
 /** How far a due day is from today, for example «há 3 dias» or «amanhã». */
