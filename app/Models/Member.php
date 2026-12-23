@@ -20,11 +20,12 @@ use Illuminate\Support\Carbon;
  * @property MemberRole $role
  * @property MemberColor $color
  * @property string|null $emoji
+ * @property Carbon|null $removed_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $user
  */
-#[Fillable(['user_id', 'name', 'role', 'color', 'emoji'])]
+#[Fillable(['user_id', 'name', 'role', 'color', 'emoji', 'removed_at'])]
 class Member extends HouseholdOwnedModel
 {
     /** @use HasFactory<MemberFactory> */
@@ -51,6 +52,7 @@ class Member extends HouseholdOwnedModel
         return [
             'role' => MemberRole::class,
             'color' => MemberColor::class,
+            'removed_at' => 'datetime',
         ];
     }
 }

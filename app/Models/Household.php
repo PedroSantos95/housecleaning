@@ -37,7 +37,7 @@ class Household extends Model
     ];
 
     /**
-     * The members of this household, whoever is signed in.
+     * The members of this household, whoever is signed in, with the removed ones.
      *
      * @return HasMany<Member, $this>
      */
@@ -47,10 +47,28 @@ class Household extends Model
     }
 
     /**
-     * The first palette colour no member uses, or null when all are taken.
+     * The members who were not removed. Removed ones only exist for past records.
+     *
+     * @return HasMany<Member, $this>
+     */
+    public function activeMembers(): HasMany
+    {
+        return $this->members()->whereNull('removed_at');
+    }
+
+    /**
+     * Whether it has one active member for each colour of the palette.
+     */
+    public function isFull(): bool
+    {
+        return $this->activeMembers()->count() >= count(MemberColor::cases());
+    }
+
+    /**
+     * The first palette colour no active member uses, or null when all are taken.
      */
     public function nextColor(): ?MemberColor
     {
-        return MemberColor::firstFree($this->members()->get()->map(fn (Member $member) => $member->color));
+        return MemberColor::firstFree($this->activeMembers()->get()->map(fn (Member $member) => $member->color));
     }
 }

@@ -25,6 +25,15 @@ export function thisMonth(timeZone: string): string {
     return today(timeZone).slice(0, 7);
 }
 
+/** The time of day of an instant, for example `09:05`. */
+export function timeOf(instant: string | Date, timeZone: string): string {
+    return new Intl.DateTimeFormat('pt-PT', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+    }).format(new Date(instant));
+}
+
 /** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
 export function formatDay(day: string): string {
     return day.split('-').reverse().join('/');

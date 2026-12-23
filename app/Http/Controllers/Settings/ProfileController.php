@@ -51,9 +51,11 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
-        Auth::logout();
-
+        // Deleting can be refused, so it comes before signing out. A full
+        // logout would save the deleted user again.
         $deleteAccount->handle($user);
+
+        Auth::logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

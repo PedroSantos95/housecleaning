@@ -13,13 +13,17 @@ import { store } from '@/routes/register';
 
 defineProps<{
     passwordRules: string;
+    invitedTo: string | null;
 }>();
 
 defineOptions({
-    layout: {
+    layout: ({ invitedTo }: { invitedTo: string | null }) => ({
         title: t('register.title'),
-        description: t('register.description'),
-    },
+        description:
+            invitedTo === null
+                ? t('register.description')
+                : t('register.invited_description', { household: invitedTo }),
+    }),
 });
 </script>
 

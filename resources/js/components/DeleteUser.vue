@@ -74,7 +74,9 @@ const passwordInput = useTemplateRef('passwordInput');
                                 ref="passwordInput"
                                 :placeholder="t('field.password')"
                             />
-                            <InputError :message="errors.password" />
+                            <InputError
+                                :message="errors.password ?? errors.account"
+                            />
                         </div>
 
                         <DialogFooter class="gap-2">

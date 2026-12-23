@@ -23,3 +23,17 @@ export type Member = {
     color: MemberColor;
     emoji: string | null;
 };
+
+export type Invitation = {
+    id: number;
+    expires_at: string;
+};
+
+/** The cases of `App\Enums\InvitationRefusal`. */
+export type InvitationRefusal =
+    | 'unknown'
+    | 'used'
+    | 'revoked'
+    | 'expired'
+    | 'already_member'
+    | 'full';

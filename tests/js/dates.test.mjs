@@ -4,6 +4,7 @@ import {
     dayOf,
     formatDay,
     thisMonth,
+    timeOf,
     today,
 } from '../../resources/js/lib/dates.ts';
 
@@ -31,4 +32,9 @@ await test('today and this month follow the household timezone', (context) => {
 
 await test('days are shown as dd/mm/aaaa', () => {
     assert.equal(formatDay('2027-01-05'), '05/01/2027');
+});
+
+await test('the time of day follows the household timezone', () => {
+    assert.equal(timeOf('2027-01-05T09:05:00Z', 'Europe/Lisbon'), '09:05');
+    assert.equal(timeOf('2027-07-31T23:30:00Z', 'Europe/Lisbon'), '00:30');
 });
