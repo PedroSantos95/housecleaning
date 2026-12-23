@@ -17,22 +17,24 @@ import { newIdempotencyKey } from '@/lib/idempotencyKey';
 import { t } from '@/lib/i18n';
 import { describePastDay } from '@/lib/tasks';
 import { store } from '@/routes/completion';
-import type { Task } from '@/types';
+import type { MemberChoice, Task } from '@/types';
 
 const props = defineProps<{
     task: Pick<Task, 'id' | 'name'>;
     /** The day in the household, and the ones before it that take records. */
     today: string;
     earlierDays: string[];
+    /** Who did it, when the admin records for somebody else. */
+    doneBy?: MemberChoice | null;
 }>();
 
 /** How long a second tap is taken as part of the first. */
 const PAUSE_MS = 1500;
 
 const state = ref<'ready' | 'saving' | 'saved'>('ready');
-// One for each day, kept until a request succeeds. When the answer is lost,
+// One for each person and day, kept until a request succeeds. When the answer is lost,
 // the next tap sends the same key and the server does not record it twice.
-const keys = new Map<string | null, string>();
+const keys = new Map<string, string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Without a day, the server records today. */
@@ -42,22 +44,29 @@ function complete(day: string | null = null): void {
     }
 
     state.value = 'saving';
-    enqueue((finished) => send(day, finished));
+    // The person is the one shown at the tap, also when the request waits.
+    const memberId = props.doneBy?.id ?? null;
+    enqueue((finished) => send(memberId, day, finished));
 }
 
-function send(day: string | null, finished: () => void): void {
-    const key = keys.get(day) ?? newIdempotencyKey();
-    keys.set(day, key);
+function send(
+    memberId: number | null,
+    day: string | null,
+    finished: () => void,
+): void {
+    const press = `${memberId ?? ''} ${day ?? ''}`;
+    const key = keys.get(press) ?? newIdempotencyKey();
+    keys.set(press, key);
 
     router.post(
         store(props.task.id).url,
-        { idempotency_key: key, done_on: day },
+        { idempotency_key: key, member_id: memberId, done_on: day },
         {
             preserveScroll: true,
             // So that opening another page does not cancel this request.
             async: true,
             onSuccess: () => {
-                keys.delete(day);
+                keys.delete(press);
                 state.value = 'saved';
                 timer = setTimeout(() => (state.value = 'ready'), PAUSE_MS);
             },
@@ -92,7 +101,14 @@ onBeforeUnmount(() => clearTimeout(timer));
             class="h-11 px-3 focus-visible:z-10"
             :class="{ 'rounded-r-none': earlierDays.length > 0 }"
             :aria-disabled="state !== 'ready'"
-            :aria-label="t('completion.mark_label', { name: task.name })"
+            :aria-label="
+                doneBy
+                    ? t('completion.mark_label_for', {
+                          member: doneBy.name,
+                          name: task.name,
+                      })
+                    : t('completion.mark_label', { name: task.name })
+            "
             data-test="complete-task-button"
             @click="complete()"
         >

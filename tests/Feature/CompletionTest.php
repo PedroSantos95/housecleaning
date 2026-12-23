@@ -190,7 +190,6 @@ class CompletionTest extends TestCase
     {
         $this->actingAs($this->ana->user)->post(route('completion.store', $this->dishes), [
             'idempotency_key' => Str::random(32),
-            'member_id' => $this->admin->id,
             'logged_by_member_id' => $this->admin->id,
             'household_id' => $this->other->household_id,
             'points' => 100,

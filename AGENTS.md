@@ -9,7 +9,7 @@
 - Use English identifiers and pt-PT interface copy through `lang/pt_PT.json`, with `__()` in PHP and `t()` in Vue. Use Vue, TypeScript, Inertia and existing UI components. Regenerate Wayfinder routes through the build.
 - Points belong to household members, who may have no account. Copy points onto each record and compute totals as sums over records, never as stored counters.
 - Add, rename and reactivate tasks inside `$household->changeTasks()`, because names are unique among active tasks. Tables that reference a task use `constrained()` without a delete rule, so a task with records cannot be deleted. The README section "Tasks" explains why.
-- Create and remove completions only through `CompletionService`. Ask `HouseholdTime::isMonthOpen()` whether a month still takes changes. Read due dates and points from `CompletionReport`. The README section "Completions" has the contract.
+- Create and remove completions only through `CompletionService`. Only the admin records for another member, through `CompletionPolicy::createForOthers()`. Ask `HouseholdTime::isMonthOpen()` whether a month still takes changes. Read due dates and points from `CompletionReport`. The README section "Completions" has the contract.
 - Store times in UTC. Day and month boundaries follow the household timezone, Europe/Lisbon by default. Use `HouseholdTime` and `lib/dates` for them.
 - Do not commit household data, keys or generated reports. Use synthetic fixtures in tests.
 - Run the README checks before handoff. Report anything skipped. Never run destructive database resets against user data.

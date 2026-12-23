@@ -1,4 +1,9 @@
-import type { ListedTask, Task, TaskInterval } from '@/types/task';
+import type {
+    ListedCompletion,
+    ListedTask,
+    Task,
+    TaskInterval,
+} from '@/types/task';
 import { daysBetween, formatDay, weekdayOf } from './dates.ts';
 import { t } from './i18n.ts';
 import type { TranslationKey } from './i18n.ts';
@@ -74,6 +79,26 @@ export function groupByDay<T extends { done_on: string }>(
         day,
         completions: completions.filter((done) => done.done_on === day),
     }));
+}
+
+/**
+ * Whose a record is and who entered it, for example «Ana · registado por
+ * Pedro». A list with the records of one person leaves out the first part.
+ */
+export function describeRecord(
+    completion: Pick<ListedCompletion, 'member_name' | 'logged_by_name'>,
+    showsMember: boolean,
+): string {
+    const { member_name, logged_by_name } = completion;
+
+    return [
+        showsMember ? member_name : null,
+        logged_by_name === null
+            ? null
+            : t('completion.logged_by', { name: logged_by_name }),
+    ]
+        .filter((part) => part !== null)
+        .join(' · ');
 }
 
 /** How far a due day is from today, for example «há 3 dias» or «amanhã». */

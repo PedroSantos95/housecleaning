@@ -42,6 +42,26 @@ class CompletionService
     }
 
     /**
+     * The people this member can record for: every active member for the
+     * admin, with the admin first, and nobody else for the others.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function membersToChoose(Member $loggedBy): array
+    {
+        if (! $loggedBy->isAdmin()) {
+            return [];
+        }
+
+        return array_values($loggedBy->household->activeMembers()
+            ->orderBy('id')
+            ->get()
+            ->sortByDesc(fn (Member $member): bool => $member->is($loggedBy))
+            ->map(fn (Member $member): array => $member->only(['id', 'name', 'color']))
+            ->all());
+    }
+
+    /**
      * Record that a task was done, and give its points.
      *
      * The key names one press of the button. A repeated request with the same
@@ -83,6 +103,10 @@ class CompletionService
 
         if (! $task->active) {
             throw ValidationException::withMessages(['task' => __('completion.task_inactive', ['name' => $task->name])]);
+        }
+
+        if ($member->removed_at !== null) {
+            throw ValidationException::withMessages(['member_id' => __('completion.member_invalid')]);
         }
 
         if ($doneOn !== null) {

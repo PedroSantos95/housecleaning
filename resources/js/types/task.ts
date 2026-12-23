@@ -29,6 +29,8 @@ export type ListedCompletion = Pick<
 > & {
     done_on: string;
     member_name: string;
+    /** Who entered it, when it was not the member who earned the points. */
+    logged_by_name: string | null;
 };
 
 /** The groups of `CompletionReport::dueTasks()`, each in the order to show. */

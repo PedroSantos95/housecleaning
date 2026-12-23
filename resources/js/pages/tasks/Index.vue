@@ -2,6 +2,7 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { ListChecks, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
 import TaskList from '@/components/TaskList.vue';
@@ -16,11 +17,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { useDoneBy } from '@/composables/useDoneBy';
 import { t } from '@/lib/i18n';
 import { groupByFrequency } from '@/lib/tasks';
 import { completions, tasks as index } from '@/routes';
 import { create, destroy, starters } from '@/routes/task';
-import type { ListedTask, Task } from '@/types';
+import type { ListedTask, MemberChoice, Task } from '@/types';
 
 const props = defineProps<{
     tasks: ListedTask[];
@@ -31,6 +33,8 @@ const props = defineProps<{
     today: string;
     /** The days before today that take records. */
     earlierDays: string[];
+    /** The people the admin can record for. Empty for anyone else. */
+    members: MemberChoice[];
 }>();
 
 defineOptions({
@@ -39,6 +43,7 @@ defineOptions({
     },
 });
 
+const doneBy = useDoneBy(() => props.members);
 const groups = computed(() => groupByFrequency(props.tasks));
 const isDeleteOpen = ref(false);
 // Kept while the dialog closes, so its text does not vanish first.
@@ -101,6 +106,8 @@ function askToDelete(task: Task): void {
             </Button>
         </div>
 
+        <DoneByPicker v-if="tasks.length > 0" :members="members" />
+
         <p v-if="tasks.length === 0" class="text-sm text-muted-foreground">
             {{ t('task.empty_active') }}
         </p>
@@ -115,6 +122,7 @@ function askToDelete(task: Task): void {
                 :tasks="group.tasks"
                 :today="today"
                 :earlier-days="earlierDays"
+                :done-by="doneBy"
                 :can-manage="canManage"
                 @delete="askToDelete"
             />

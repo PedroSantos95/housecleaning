@@ -182,8 +182,8 @@ class CompletionCorrectionTest extends TestCase
             ->where('showsEveryone', false)
             ->where('today', '2027-01-20')
             ->where('completions', [
-                ['id' => $last->id, 'points' => 2, 'done_on' => '2027-01-19', 'name' => 'Regar as plantas', 'emoji' => '🪴', 'member_name' => 'Ana'],
-                ['id' => $first->id, 'points' => 2, 'done_on' => '2027-01-01', 'name' => 'Regar as plantas', 'emoji' => '🪴', 'member_name' => 'Ana'],
+                ['id' => $last->id, 'points' => 2, 'done_on' => '2027-01-19', 'name' => 'Regar as plantas', 'emoji' => '🪴', 'member_name' => 'Ana', 'logged_by_name' => null],
+                ['id' => $first->id, 'points' => 2, 'done_on' => '2027-01-01', 'name' => 'Regar as plantas', 'emoji' => '🪴', 'member_name' => 'Ana', 'logged_by_name' => null],
             ]));
 
         $this->actingAs($this->admin->user)->get(route('completions'))->assertInertia(fn (Assert $page) => $page

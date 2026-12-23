@@ -3,15 +3,17 @@ import { Head, Link } from '@inertiajs/vue3';
 import { ListChecks, PartyPopper } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import CompleteTaskButton from '@/components/CompleteTaskButton.vue';
+import DoneByPicker from '@/components/DoneByPicker.vue';
 import EmptyPage from '@/components/EmptyPage.vue';
 import Heading from '@/components/Heading.vue';
 import TaskRow from '@/components/TaskRow.vue';
 import { Button } from '@/components/ui/button';
+import { useDoneBy } from '@/composables/useDoneBy';
 import { formatDay } from '@/lib/dates';
 import { t } from '@/lib/i18n';
 import { describeDueDistance } from '@/lib/tasks';
 import { completions, dashboard, tasks } from '@/routes';
-import type { DueGroups } from '@/types';
+import type { DueGroups, MemberChoice } from '@/types';
 
 const props = defineProps<{
     groups: DueGroups;
@@ -22,6 +24,8 @@ const props = defineProps<{
     today: string;
     /** The days before today that take records. */
     earlierDays: string[];
+    /** The people the admin can record for. Empty for anyone else. */
+    members: MemberChoice[];
 }>();
 
 defineOptions({
@@ -30,6 +34,7 @@ defineOptions({
     },
 });
 
+const doneBy = useDoneBy(() => props.members);
 const sections = computed(() =>
     (['overdue', 'today', 'upcoming'] as const)
         .map((key) => ({ key, tasks: props.groups[key] }))
@@ -91,6 +96,8 @@ function ignoreStrayTap(event: MouseEvent): void {
             :description="formatDay(today)"
         />
 
+        <DoneByPicker v-if="sections.length > 0" :members="members" />
+
         <div
             v-if="isAllDone"
             class="flex items-center gap-4 rounded-lg border bg-muted/50 p-4"
@@ -123,6 +130,7 @@ function ignoreStrayTap(event: MouseEvent): void {
                         :task="task"
                         :today="today"
                         :earlier-days="earlierDays"
+                        :done-by="doneBy"
                     />
                 </TaskRow>
             </ul>

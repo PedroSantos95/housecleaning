@@ -12,13 +12,15 @@ import {
 import { t } from '@/lib/i18n';
 import { describeDue, describeLastDone, formatPoints } from '@/lib/tasks';
 import { deactivate, edit, reactivate } from '@/routes/task';
-import type { ListedTask, Task } from '@/types';
+import type { ListedTask, MemberChoice, Task } from '@/types';
 
 defineProps<{
     tasks: ListedTask[];
     today: string;
     earlierDays: string[];
     canManage: boolean;
+    /** Who did it, when the admin records for somebody else. */
+    doneBy?: MemberChoice | null;
     inactive?: boolean;
 }>();
 
@@ -68,6 +70,7 @@ const emit = defineEmits<{
                 :task="task"
                 :today="today"
                 :earlier-days="earlierDays"
+                :done-by="doneBy"
             />
             <DropdownMenu v-if="canManage">
                 <DropdownMenuTrigger as-child>

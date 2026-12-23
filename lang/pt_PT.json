@@ -119,6 +119,12 @@
 
     "completion.mark": "Feito",
     "completion.mark_label": "Feito: :name",
+    "completion.mark_label_for": "Feito por :member: :name",
+    "completion.who": "Quem fez?",
+    "completion.logged_by": "registado por :name",
+    "completion.member_invalid": "Essa pessoa não faz parte da casa. Escolha outra.",
+    "completion.recorded_for": ":member ganhou :points: «:name».",
+    "completion.recorded_for_on": ":member ganhou :points: «:name», feita a :day.",
     "completion.recorded": "Ganhou :points: «:name».",
     "completion.recorded_on": "Ganhou :points: «:name», feita a :day.",
     "completion.undo": "Anular",

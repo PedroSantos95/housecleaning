@@ -24,6 +24,9 @@ export type Member = {
     emoji: string | null;
 };
 
+/** A member the admin can record a task for. */
+export type MemberChoice = Pick<Member, 'id' | 'name' | 'color'>;
+
 /** A member in the list on Casa, with what the viewer can do to it. */
 export type ListedMember = Member & {
     hasAccount: boolean;

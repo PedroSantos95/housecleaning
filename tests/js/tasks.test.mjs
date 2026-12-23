@@ -5,6 +5,7 @@ import {
     describeDueDistance,
     describeLastDone,
     describePastDay,
+    describeRecord,
     formatPoints,
     groupByDay,
     groupByFrequency,
@@ -63,6 +64,16 @@ await test('records are grouped by day in the order they come', () => {
         { day: '2027-01-05', completions: [records[0], records[1]] },
         { day: '2027-01-02', completions: [records[2]] },
     ]);
+});
+
+await test('a record says who entered it when it was somebody else', () => {
+    const own = { member_name: 'Ana', logged_by_name: null };
+    const entered = { member_name: 'Ana', logged_by_name: 'Pedro' };
+
+    assert.equal(describeRecord(own, true), 'Ana');
+    assert.equal(describeRecord(own, false), '');
+    assert.equal(describeRecord(entered, true), 'Ana · registado por Pedro');
+    assert.equal(describeRecord(entered, false), 'registado por Pedro');
 });
 
 await test('a due day is told by its distance from today', () => {

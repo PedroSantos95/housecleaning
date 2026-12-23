@@ -28,7 +28,8 @@ class TaskController extends Controller
      */
     public function index(CurrentHousehold $current): Response
     {
-        $household = $this->household($current);
+        $member = $current->member() ?? abort(404);
+        $household = $member->household;
         $canManage = Gate::allows('create', Task::class);
         $tasks = Task::query()
             ->with(['household', 'lastCompletion.member'])
@@ -41,6 +42,7 @@ class TaskController extends Controller
             'canManage' => $canManage,
             'today' => HouseholdTime::today($household)->toDateString(),
             'earlierDays' => CompletionService::earlierDays($household),
+            'members' => CompletionService::membersToChoose($member),
         ]);
     }
 

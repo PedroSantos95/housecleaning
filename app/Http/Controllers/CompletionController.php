@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CompletionRequest;
 use App\Models\Completion;
+use App\Models\Member;
 use App\Models\Task;
 use App\Support\CompletionService;
 use App\Support\CurrentHousehold;
@@ -28,7 +29,7 @@ class CompletionController extends Controller
         $completions = $member->household->completions()
             ->where('done_on', '>=', $today->startOfMonth()->toDateString())
             ->when(! $member->isAdmin(), fn ($query) => $query->where('member_id', $member->id))
-            ->with(['task', 'member'])
+            ->with(['task', 'member', 'loggedBy'])
             ->orderByDesc('done_on')
             ->orderByDesc('id')
             ->get();
@@ -39,6 +40,10 @@ class CompletionController extends Controller
                 'name' => $completion->task_name,
                 'emoji' => $completion->task->emoji,
                 'member_name' => $completion->member->name,
+                // Only when somebody else entered it.
+                'logged_by_name' => $completion->logged_by_member_id === $completion->member_id
+                    ? null
+                    : $completion->loggedBy->name,
             ]),
             'showsEveryone' => $member->isAdmin(),
             'today' => $today->toDateString(),
@@ -46,7 +51,8 @@ class CompletionController extends Controller
     }
 
     /**
-     * Mark a task as done by the signed-in member, today or on an earlier day.
+     * Mark a task as done, today or on an earlier day, by the signed-in member
+     * or by the one the admin chose.
      * Any page may hold the button, so this goes back to it.
      */
     public function store(
@@ -55,21 +61,28 @@ class CompletionController extends Controller
         CurrentHousehold $current,
         CompletionService $completions,
     ): RedirectResponse {
-        $member = $current->member() ?? abort(404);
+        $loggedBy = $current->member() ?? abort(404);
+        $memberId = $request->validated('member_id');
         $doneOn = $request->validated('done_on');
 
         $completion = $completions->record(
             $task,
-            $member,
+            $loggedBy,
             $request->validated('idempotency_key'),
+            member: $memberId === null ? null : Member::query()->findOrFail((int) $memberId),
             doneOn: $doneOn === null ? null : CarbonImmutable::parse($doneOn, $task->household->timezone),
         );
 
         $isToday = $completion->done_on === HouseholdTime::today($task->household)->toDateString();
+        $isOwn = $completion->member_id === $loggedBy->id;
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __($isToday ? 'completion.recorded' : 'completion.recorded_on', [
+            'message' => __(match (true) {
+                $isOwn => $isToday ? 'completion.recorded' : 'completion.recorded_on',
+                default => $isToday ? 'completion.recorded_for' : 'completion.recorded_for_on',
+            }, [
+                'member' => $completion->member->name,
                 'name' => $completion->task_name,
                 'points' => $completion->points === 1
                     ? __('task.points_one')

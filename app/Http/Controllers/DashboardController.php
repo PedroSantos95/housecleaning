@@ -18,7 +18,8 @@ class DashboardController extends Controller
      */
     public function __invoke(CurrentHousehold $current): Response
     {
-        $household = $current->get() ?? abort(404);
+        $member = $current->member() ?? abort(404);
+        $household = $member->household;
 
         return Inertia::render('Dashboard', [
             'groups' => array_map(
@@ -32,6 +33,7 @@ class DashboardController extends Controller
             'canManage' => Gate::allows('create', Task::class),
             'today' => HouseholdTime::today($household)->toDateString(),
             'earlierDays' => CompletionService::earlierDays($household),
+            'members' => CompletionService::membersToChoose($member),
         ]);
     }
 }

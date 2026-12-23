@@ -19,7 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { removeCompletion } from '@/lib/completions';
 import { formatDay } from '@/lib/dates';
 import { t } from '@/lib/i18n';
-import { describePastDay, groupByDay } from '@/lib/tasks';
+import { describePastDay, describeRecord, groupByDay } from '@/lib/tasks';
 import { completions as index, dashboard } from '@/routes';
 import type { ListedCompletion } from '@/types';
 
@@ -100,7 +100,7 @@ function remove(id: number): void {
                     v-for="completion in group.completions"
                     :key="completion.id"
                     :task="completion"
-                    :detail="showsEveryone ? completion.member_name : undefined"
+                    :detail="describeRecord(completion, showsEveryone)"
                 >
                     <Button
                         type="button"
