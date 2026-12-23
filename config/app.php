@@ -11,9 +11,12 @@ return [
     | framework needs to place the application's name in a notification or
     | other UI elements where an application name needs to be displayed.
     |
+    | The product name and language are decisions, not deployment settings, so
+    | the environment does not override them.
+    |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => 'Housecleaning',
 
     /*
     |--------------------------------------------------------------------------
@@ -78,11 +81,11 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => 'pt_PT',
 
-    'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
+    'fallback_locale' => 'en',
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => 'pt_PT',
 
     /*
     |--------------------------------------------------------------------------

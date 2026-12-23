@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
 import { MoreHorizontal } from "@lucide/vue"
+import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
 const props = defineProps<{
@@ -18,6 +19,6 @@ const props = defineProps<{
     <slot>
       <MoreHorizontal class="size-4" />
     </slot>
-    <span class="sr-only">More</span>
+    <span class="sr-only">{{ t('common.more') }}</span>
   </span>
 </template>

@@ -1,0 +1,31 @@
+/**
+ * Days and months in the household's timezone. A day is `2027-01-05` and a
+ * month is `2027-01`. Keep in step with `App\Support\HouseholdTime`.
+ */
+
+/** The calendar day of an instant, for example a stored UTC time. */
+export function dayOf(instant: string | Date, timeZone: string): string {
+    const parts = new Intl.DateTimeFormat('en', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).formatToParts(new Date(instant));
+    const part = (type: string) =>
+        parts.find((candidate) => candidate.type === type)?.value;
+
+    return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+export function today(timeZone: string): string {
+    return dayOf(new Date(), timeZone);
+}
+
+export function thisMonth(timeZone: string): string {
+    return today(timeZone).slice(0, 7);
+}
+
+/** Show a day as dd/mm/aaaa, for example `05/01/2027`. */
+export function formatDay(day: string): string {
+    return day.split('-').reverse().join('/');
+}

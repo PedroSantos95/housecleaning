@@ -1,3 +1,5 @@
+import type { Household, Member } from './household';
+
 export type User = {
     id: number;
     name: string;
@@ -12,6 +14,8 @@ export type User = {
 
 export type Auth = {
     user: User;
+    member: Member | null;
+    household: Household | null;
 };
 
 export type Passkey = {

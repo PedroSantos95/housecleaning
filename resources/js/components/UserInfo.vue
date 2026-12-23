@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/composables/useInitials';
+import { memberColorClasses } from '@/lib/memberColors';
 import type { User } from '@/types';
 
 type Props = {
@@ -14,6 +16,15 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const { getInitials } = useInitials();
+const page = usePage();
+
+const fallbackClass = computed(() => {
+    const member = page.props.auth.member;
+
+    return member
+        ? memberColorClasses[member.color]
+        : 'text-black dark:text-white';
+});
 
 // Compute whether we should show the avatar image
 const showAvatar = computed(
@@ -24,7 +35,7 @@ const showAvatar = computed(
 <template>
     <Avatar class="h-8 w-8 overflow-hidden rounded-lg">
         <AvatarImage v-if="showAvatar" :src="user.avatar!" :alt="user.name" />
-        <AvatarFallback class="rounded-lg text-black dark:text-white">
+        <AvatarFallback class="rounded-lg" :class="fallbackClass">
             {{ getInitials(user.name) }}
         </AvatarFallback>
     </Avatar>

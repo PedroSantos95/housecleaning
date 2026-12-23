@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+    dayOf,
+    formatDay,
+    thisMonth,
+    today,
+} from '../../resources/js/lib/dates.ts';
+
+// Same cases as `tests/Unit/HouseholdTimeTest.php`.
+await test('today and this month follow the household timezone', (context) => {
+    const cases = [
+        ['2027-01-05T09:30:00Z', 'Europe/Lisbon', '2027-01-05'],
+        ['2027-07-31T22:59:59Z', 'Europe/Lisbon', '2027-07-31'],
+        ['2027-07-31T23:00:00Z', 'Europe/Lisbon', '2027-08-01'],
+        ['2027-12-31T23:59:59Z', 'Europe/Lisbon', '2027-12-31'],
+        ['2027-08-01T00:30:00Z', 'Atlantic/Azores', '2027-08-01'],
+        ['2027-07-31T23:30:00Z', 'Atlantic/Azores', '2027-07-31'],
+    ];
+
+    for (const [now, timeZone, day] of cases) {
+        context.mock.timers.enable({ apis: ['Date'], now: new Date(now) });
+
+        assert.equal(today(timeZone), day);
+        assert.equal(thisMonth(timeZone), day.slice(0, 7));
+        assert.equal(dayOf(now, timeZone), day);
+
+        context.mock.timers.reset();
+    }
+});
+
+await test('days are shown as dd/mm/aaaa', () => {
+    assert.equal(formatDay('2027-01-05'), '05/01/2027');
+});

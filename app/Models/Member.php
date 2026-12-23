@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\MemberColor;
+use App\Enums\MemberRole;
+use Database\Factories\MemberFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A person of the household. Points, colours and calendar days belong to the
+ * member. The account behind it is optional.
+ *
+ * @property int $id
+ * @property int|null $user_id
+ * @property string $name
+ * @property MemberRole $role
+ * @property MemberColor $color
+ * @property string|null $emoji
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read User|null $user
+ */
+#[Fillable(['user_id', 'name', 'role', 'color', 'emoji'])]
+class Member extends HouseholdOwnedModel
+{
+    /** @use HasFactory<MemberFactory> */
+    use HasFactory;
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === MemberRole::Admin;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'role' => MemberRole::class,
+            'color' => MemberColor::class,
+        ];
+    }
+}

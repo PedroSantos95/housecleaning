@@ -1,47 +1,29 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { SquareCheckBig } from '@lucide/vue';
+import EmptyPage from '@/components/EmptyPage.vue';
+import { useHousehold } from '@/composables/useHousehold';
+import { formatDay, today } from '@/lib/dates';
+import { t } from '@/lib/i18n';
 import { dashboard } from '@/routes';
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            {
-                title: 'Dashboard',
-                href: dashboard(),
-            },
-        ],
+        breadcrumbs: [{ title: t('nav.today'), href: dashboard() }],
     },
 });
+
+const household = useHousehold();
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head :title="t('nav.today')" />
 
-    <div
-        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-    >
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-        </div>
-        <div
-            class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
-        >
-            <PlaceholderPattern />
-        </div>
-    </div>
+    <EmptyPage
+        :title="t('nav.today')"
+        :description="formatDay(today(household.timezone))"
+        :empty-title="t('today.empty_title')"
+        :empty-description="t('today.empty_description')"
+        :icon="SquareCheckBig"
+    />
 </template>

@@ -7,6 +7,9 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
+import { t } from '@/lib/i18n';
+import { passkeyErrorMessage } from '@/lib/passkeyError';
+import { dashboard } from '@/routes';
 
 type Props = {
     routes?: {
@@ -20,7 +23,7 @@ type Props = {
 
 const props = defineProps<Props>();
 
-const { verify, isLoading, error, isSupported } = usePasskeyVerify({
+const { verify, isLoading, errorInstance, isSupported } = usePasskeyVerify({
     ...(props.routes
         ? {
               routes: {
@@ -30,7 +33,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
           }
         : {}),
     onSuccess: (response) => {
-        router.visit(response.redirect ?? '/dashboard');
+        router.visit(response.redirect ?? dashboard());
     },
 });
 </script>
@@ -49,13 +52,13 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
                 <KeyRound v-else class="h-4 w-4" />
                 {{
                     isLoading
-                        ? (props.loadingLabel ?? 'Authenticating...')
-                        : (props.label ?? 'Sign in with a passkey')
+                        ? (props.loadingLabel ?? t('passkey.login_loading'))
+                        : (props.label ?? t('passkey.login'))
                 }}
             </Button>
 
-            <div v-if="error" class="text-center">
-                <InputError :message="error" />
+            <div v-if="errorInstance" class="text-center">
+                <InputError :message="passkeyErrorMessage(errorInstance)" />
             </div>
         </div>
 
@@ -65,7 +68,7 @@ const { verify, isLoading, error, isSupported } = usePasskeyVerify({
             </div>
             <div class="relative flex justify-center text-xs uppercase">
                 <span class="bg-background px-2 text-muted-foreground">
-                    {{ props.separator ?? 'Or continue with email' }}
+                    {{ props.separator ?? t('passkey.login_separator') }}
                 </span>
             </div>
         </div>
