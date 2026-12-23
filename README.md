@@ -2,7 +2,7 @@
 
 Household chores as a monthly points game. Members mark tasks as done, earn the points the admin gave each task, and the month's top scorer wins a prize. It replaces a shared spreadsheet.
 
-A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. The other four pages are empty for now. Tasks, points and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
+A new person registers, verifies their email, names their household and becomes its admin member. The app then opens on **Hoje**, with **Calendário**, **Classificação**, **Tarefas** and **Casa** in the navigation. On a phone the navigation is a bar at the bottom. In Casa everyone sees the members. The admin can also rename the household, invite people with a link, add people without an account by name, and rename and remove members. In Tarefas everyone sees the tasks with their points, grouped by how often they repeat, and the admin manages them. The other three pages are empty for now. Marking a task as done, scores and prizes are not built yet. Sign-in also supports password reset, two-factor authentication and passkeys.
 
 ## Stack
 
@@ -49,6 +49,16 @@ Opening `/invitations/{token}` remembers the invitation and moves to `/invitatio
 An invitation with a `member_id` is personal. It hands the place of a member without an account to whoever accepts it. The member keeps its name, colour and records, and nobody is added, so it also works in a full household. When the place is taken or the member is removed, the other links to it are revoked.
 
 `Invitation::forLinkHolder()` is the one query that crosses households, because the person holding a link is not in the household yet. The application does not log tokens. A web server in front of it should leave `/invitations/*` out of its access log.
+
+## Tasks
+
+A `Task` has a name, an optional emoji, `points` from 1 to 100 and `interval_days`, the days from the last time it was done until it is due again. `App\Enums\TaskFrequency` lists the intervals the form accepts: 1, 7, 15, 30 and 90. `resources/js/lib/tasks.ts` holds their labels in the same order. The column is a plain number, so a custom interval needs no migration.
+
+Everyone in the household reads the active tasks. Only the admin sees the deactivated ones and changes anything. Active tasks have different names, ignoring case, so put every change that depends on the names inside `$household->changeTasks()`, which locks the household. A deactivated task does not hold its name, and reactivating it is refused while an active task has the same one.
+
+A task with records cannot be deleted, only deactivated. The database enforces it: a table of records references the task with `foreignId('task_id')->constrained()`, without a delete rule, and `TaskController::destroy()` turns the refusal into a message. Do not use `cascadeOnDelete()`, which would erase the records, or `restrictOnDelete()`, which would also stop a household from being deleted.
+
+A household without tasks can add a starter set, one example for each frequency. `AddStarterTasks` has the points and the translation files have the names.
 
 ## Text, dates and colours
 

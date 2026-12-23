@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\AddStarterTasks;
+use App\Http\Requests\TaskRequest;
+use App\Models\Household;
+use App\Models\Task;
+use App\Support\CurrentHousehold;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TaskController extends Controller
+{
+    /**
+     * Show the tasks of the household. Only the admin gets the deactivated
+     * ones.
+     */
+    public function index(): Response
+    {
+        $canManage = Gate::allows('create', Task::class);
+        $tasks = Task::query()->get()->sortBy(fn (Task $task): string => Str::lower(Str::ascii($task->name)));
+
+        return Inertia::render('tasks/Index', [
+            'tasks' => $this->present($tasks->where('active', true)),
+            'inactiveTasks' => $canManage ? $this->present($tasks->where('active', false)) : [],
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function create(): Response
+    {
+        Gate::authorize('create', Task::class);
+
+        return Inertia::render('tasks/Create');
+    }
+
+    public function store(TaskRequest $request, CurrentHousehold $current): RedirectResponse
+    {
+        $household = $this->household($current);
+        $values = $request->task();
+
+        $household->changeTasks(function () use ($household, $values): void {
+            $this->ensureNameIsFree($household, $values['name']);
+
+            $household->tasks()->create($values);
+        });
+
+        return $this->done('success', __('task.created', ['name' => $values['name']]));
+    }
+
+    /**
+     * Add the starter set. A second tap finds the tasks of the first and adds
+     * nothing.
+     */
+    public function storeStarters(CurrentHousehold $current, AddStarterTasks $addStarterTasks): RedirectResponse
+    {
+        Gate::authorize('create', Task::class);
+
+        return $addStarterTasks->handle($this->household($current))
+            ? $this->done('success', __('task.starters_added'))
+            : $this->done('error', __('task.starters_refused'));
+    }
+
+    public function edit(Task $task): Response
+    {
+        Gate::authorize('update', $task);
+
+        return Inertia::render('tasks/Edit', [
+            'task' => $task->only(['id', 'name', 'emoji', 'points', 'interval_days']),
+        ]);
+    }
+
+    public function update(TaskRequest $request, Task $task): RedirectResponse
+    {
+        $values = $request->task();
+
+        $task->household->changeTasks(function () use ($task, $values): void {
+            // A deactivated task holds no name. Reactivating it checks.
+            if ($task->refresh()->active) {
+                $this->ensureNameIsFree($task->household, $values['name'], $task);
+            }
+
+            $task->update($values);
+        });
+
+        return $this->done('success', __('task.updated'));
+    }
+
+    public function deactivate(Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $task->update(['active' => false]);
+
+        return $this->done('success', __('task.deactivated', ['name' => $task->name]));
+    }
+
+    public function reactivate(Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $reactivated = $task->household->changeTasks(function () use ($task): bool {
+            if ($task->household->hasTaskNamed($task->refresh()->name, $task)) {
+                return false;
+            }
+
+            return $task->update(['active' => true]);
+        });
+
+        return $reactivated
+            ? $this->done('success', __('task.reactivated', ['name' => $task->name]))
+            : $this->done('error', __('task.reactivate_name_taken', ['name' => $task->name]));
+    }
+
+    /**
+     * Delete a task nobody has a record of. The foreign key of the records
+     * refuses the others, also when one is made at the same moment.
+     */
+    public function destroy(Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        try {
+            DB::transaction(fn () => $task->delete());
+        } catch (QueryException $exception) {
+            // SQLSTATE class 23 is an integrity constraint violation.
+            throw_unless(str_starts_with((string) $exception->getCode(), '23'), $exception);
+
+            return $this->done('error', __('task.has_records', ['name' => $task->name]));
+        }
+
+        return $this->done('success', __('task.deleted', ['name' => $task->name]));
+    }
+
+    private function household(CurrentHousehold $current): Household
+    {
+        return $current->get() ?? abort(404);
+    }
+
+    private function ensureNameIsFree(Household $household, string $name, ?Task $except = null): void
+    {
+        if ($household->hasTaskNamed($name, $except)) {
+            throw ValidationException::withMessages(['name' => __('task.name_taken')]);
+        }
+    }
+
+    /**
+     * @param  Collection<int, Task>  $tasks
+     * @return list<array<string, mixed>>
+     */
+    private function present(Collection $tasks): array
+    {
+        return array_values($tasks->map(
+            fn (Task $task): array => $task->only(['id', 'name', 'emoji', 'points', 'interval_days']),
+        )->all());
+    }
+
+    private function done(string $type, string $message): RedirectResponse
+    {
+        Inertia::flash('toast', ['type' => $type, 'message' => $message]);
+
+        return to_route('tasks');
+    }
+}

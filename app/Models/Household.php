@@ -60,6 +60,17 @@ class Household extends Model
     }
 
     /**
+     * The tasks of this household, whoever is signed in, with the deactivated
+     * ones.
+     *
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class)->withoutGlobalScope(HouseholdScope::class);
+    }
+
+    /**
      * Run a change to the members while no other one runs, so that the limit,
      * the colours and the names are checked against the final list.
      *
@@ -69,6 +80,31 @@ class Household extends Model
      * @return TReturn
      */
     public function changeMembers(Closure $change): mixed
+    {
+        return $this->whileLocked($change);
+    }
+
+    /**
+     * Run a change to the tasks while no other one runs, so that the names
+     * are checked against the final list.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $change
+     * @return TReturn
+     */
+    public function changeTasks(Closure $change): mixed
+    {
+        return $this->whileLocked($change);
+    }
+
+    /**
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $change
+     * @return TReturn
+     */
+    private function whileLocked(Closure $change): mixed
     {
         return DB::transaction(function () use ($change): mixed {
             self::query()->whereKey($this->id)->lockForUpdate()->sole();
@@ -87,6 +123,19 @@ class Household extends Model
 
         return $this->activeMembers()->get()->contains(
             fn (Member $member): bool => ! $member->is($except) && Str::lower(Str::squish($member->name)) === $key,
+        );
+    }
+
+    /**
+     * Whether another active task has this name, compared like the names of
+     * members.
+     */
+    public function hasTaskNamed(string $name, ?Task $except = null): bool
+    {
+        $key = Str::lower(Str::squish($name));
+
+        return $this->tasks()->where('active', true)->get()->contains(
+            fn (Task $task): bool => ! $task->is($except) && Str::lower($task->name) === $key,
         );
     }
 

@@ -165,9 +165,11 @@ return [
         'current_password' => 'palavra-passe atual',
         'email' => 'email',
         'household_name' => 'nome da casa',
+        'interval_days' => 'frequência',
         'name' => 'nome',
         'password' => 'palavra-passe',
         'password_confirmation' => 'confirmação da palavra-passe',
+        'points' => 'pontos',
         'recovery_code' => 'código de recuperação',
     ],
 

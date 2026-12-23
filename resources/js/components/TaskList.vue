@@ -1,0 +1,109 @@
+<script setup lang="ts">
+import { Link, router } from '@inertiajs/vue3';
+import { EllipsisVertical, Eye, EyeOff, Pencil, Trash2 } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { t } from '@/lib/i18n';
+import { formatPoints } from '@/lib/tasks';
+import { deactivate, edit, reactivate } from '@/routes/task';
+import type { Task } from '@/types';
+
+defineProps<{
+    tasks: Task[];
+    canManage: boolean;
+    inactive?: boolean;
+}>();
+
+const emit = defineEmits<{
+    delete: [task: Task];
+}>();
+</script>
+
+<template>
+    <ul class="divide-y rounded-lg border">
+        <li
+            v-for="task in tasks"
+            :key="task.id"
+            class="flex min-h-14 items-center gap-3 px-3 py-1.5"
+            data-test="task"
+        >
+            <span
+                class="w-7 shrink-0 text-center text-xl"
+                :class="{ 'opacity-50': inactive }"
+                aria-hidden="true"
+                >{{ task.emoji ?? '•' }}</span
+            >
+            <component
+                :is="canManage ? Link : 'span'"
+                :href="canManage ? edit(task.id) : undefined"
+                class="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-sm text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                :class="{ 'text-muted-foreground': inactive }"
+            >
+                <span class="min-w-0 flex-1 font-medium wrap-anywhere">{{
+                    task.name
+                }}</span>
+                <span class="shrink-0 tabular-nums">{{
+                    formatPoints(task.points)
+                }}</span>
+            </component>
+            <DropdownMenu v-if="canManage">
+                <DropdownMenuTrigger as-child>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-11"
+                        :aria-label="t('task.actions', { name: task.name })"
+                    >
+                        <EllipsisVertical />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        @select="router.visit(edit(task.id))"
+                    >
+                        <Pencil />
+                        {{ t('task.edit') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        v-if="inactive"
+                        class="min-h-11"
+                        @select="
+                            router.visit(reactivate(task.id), {
+                                preserveScroll: true,
+                            })
+                        "
+                    >
+                        <Eye />
+                        {{ t('task.reactivate') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        v-else
+                        class="min-h-11"
+                        @select="
+                            router.visit(deactivate(task.id), {
+                                preserveScroll: true,
+                            })
+                        "
+                    >
+                        <EyeOff />
+                        {{ t('task.deactivate') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                        class="min-h-11"
+                        variant="destructive"
+                        @select="emit('delete', task)"
+                    >
+                        <Trash2 />
+                        {{ t('task.delete') }}
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </li>
+    </ul>
+</template>

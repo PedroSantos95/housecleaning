@@ -4,6 +4,7 @@ use App\Http\Controllers\HouseholdController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\InvitationLinkController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\TaskController;
 use App\Http\Middleware\EnsureUserHasHousehold;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -32,8 +33,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::inertia('dashboard', 'Dashboard')->name('dashboard');
         Route::inertia('calendar', 'calendar/Index')->name('calendar');
         Route::inertia('leaderboard', 'leaderboard/Index')->name('leaderboard');
-        Route::inertia('tasks', 'tasks/Index')->name('tasks');
         Route::get('household', [HouseholdController::class, 'show'])->name('household.show');
+
+        Route::get('tasks', [TaskController::class, 'index'])->name('tasks');
+        Route::post('tasks', [TaskController::class, 'store'])->name('task.store');
+        Route::get('tasks/create', [TaskController::class, 'create'])->name('task.create');
+        Route::post('tasks/starters', [TaskController::class, 'storeStarters'])->name('task.starters');
+        Route::prefix('tasks/{task}')->whereNumber('task')->group(function () {
+            Route::get('edit', [TaskController::class, 'edit'])->name('task.edit');
+            Route::patch('/', [TaskController::class, 'update'])->name('task.update');
+            Route::patch('deactivate', [TaskController::class, 'deactivate'])->name('task.deactivate');
+            Route::patch('reactivate', [TaskController::class, 'reactivate'])->name('task.reactivate');
+            Route::delete('/', [TaskController::class, 'destroy'])->name('task.destroy');
+        });
 
         Route::post('invitations', [InvitationController::class, 'store'])->name('invitation.store');
         Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])
