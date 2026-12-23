@@ -182,8 +182,8 @@ class MonthRecapTest extends TestCase
         $before = $this->recap($this->pedro);
 
         $this->actingAs($this->pedro->user);
-        $this->patch(route('member.update', $this->ana), ['name' => 'Ana Maria'])->assertSessionHasNoErrors();
-        $this->ana->refresh()->update(['color' => 'gray', 'emoji' => '🐢']);
+        $this->patch(route('member.update', $this->ana), ['name' => 'Ana Maria', 'color' => 'gray', 'emoji' => '🐢'])
+            ->assertSessionHasNoErrors();
         $this->patch(route('task.update', $this->bathroom), ['name' => 'Banho', 'emoji' => '🛁', 'points' => 50, 'interval_days' => 7])
             ->assertSessionHasNoErrors();
         $this->delete(route('member.destroy', $this->ana))->assertSessionHasNoErrors();

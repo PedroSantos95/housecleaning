@@ -43,17 +43,28 @@ class MemberController extends Controller
         return $this->done(__('member.added', ['name' => $name]));
     }
 
+    /**
+     * Change how a member appears. The admin does it for anyone and the others
+     * for themselves. Closed months keep what they copied.
+     */
     public function update(MemberRequest $request, Member $member): RedirectResponse
     {
-        $name = $request->memberName();
+        $changes = $request->changes();
 
-        $member->household->changeMembers(function () use ($member, $name): void {
-            $this->ensureNameIsFree($member->household, $name, $member);
+        $member->household->changeMembers(function () use ($member, $changes): void {
+            // They may have been removed while this request waited.
+            Gate::authorize('update', $member->refresh());
 
-            $member->update(['name' => $name]);
+            $this->ensureNameIsFree($member->household, $changes['name'], $member);
+
+            if (isset($changes['color']) && $member->household->hasMemberWithColor($changes['color'], $member)) {
+                throw ValidationException::withMessages(['color' => __('member.color_taken')]);
+            }
+
+            $member->update($changes);
         });
 
-        return $this->done(__('member.renamed'));
+        return $this->done(__('member.updated'));
     }
 
     /**

@@ -162,6 +162,7 @@ return [
 
     'attributes' => [
         'code' => 'código',
+        'color' => 'cor',
         'current_password' => 'palavra-passe atual',
         'email' => 'email',
         'household_name' => 'nome da casa',

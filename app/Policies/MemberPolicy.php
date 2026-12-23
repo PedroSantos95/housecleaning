@@ -9,11 +9,17 @@ use Illuminate\Auth\Access\Response;
 
 class MemberPolicy extends HouseholdOwnedPolicy
 {
+    /**
+     * Change the name, the colour and the emoji. The admin does it for anyone
+     * and the others only for themselves.
+     */
     public function update(User $user, HouseholdOwnedModel $record): Response
     {
-        return $record instanceof Member && $record->removed_at !== null
-            ? Response::denyAsNotFound()
-            : $this->administers($user, $record);
+        return match (true) {
+            $this->isRemoved($record) => Response::denyAsNotFound(),
+            $record->is($user->member) => Response::allow(),
+            default => $this->administers($user, $record),
+        };
     }
 
     /**
@@ -22,10 +28,15 @@ class MemberPolicy extends HouseholdOwnedPolicy
      */
     public function delete(User $user, HouseholdOwnedModel $record): Response
     {
-        $administers = $this->update($user, $record);
+        return match (true) {
+            $this->isRemoved($record) => Response::denyAsNotFound(),
+            $record->is($user->member) => Response::deny(),
+            default => $this->administers($user, $record),
+        };
+    }
 
-        return $administers->allowed() && $record->is($user->member)
-            ? Response::deny()
-            : $administers;
+    private function isRemoved(HouseholdOwnedModel $record): bool
+    {
+        return $record instanceof Member && $record->removed_at !== null;
     }
 }

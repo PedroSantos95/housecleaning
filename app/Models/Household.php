@@ -207,6 +207,14 @@ class Household extends Model
     }
 
     /**
+     * Whether another active member has this colour.
+     */
+    public function hasMemberWithColor(MemberColor $color, ?Member $except = null): bool
+    {
+        return $this->activeMembers()->where('color', $color)->whereKeyNot($except?->id)->exists();
+    }
+
+    /**
      * Whether another active task has this name, compared like the names of
      * members.
      */

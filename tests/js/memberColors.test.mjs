@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { memberColorClasses } from '../../resources/js/lib/memberColors.ts';
+import { t } from '../../resources/js/lib/i18n.ts';
+import {
+    memberColorClasses,
+    memberColorLabels,
+    memberColors,
+} from '../../resources/js/lib/memberColors.ts';
 
 const read = (path) =>
     readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -62,6 +67,12 @@ await test('the palette is the one the server hands out', () => {
         Object.keys(memberColorClasses),
     );
     assert.equal(Object.keys(memberColorClasses).length, 10);
+});
+
+await test('each colour has a name of its own', () => {
+    const names = memberColors.map((color) => t(memberColorLabels[color]));
+
+    assert.equal(new Set(names).size, 10);
 });
 
 for (const selector of [':root', '.dark']) {

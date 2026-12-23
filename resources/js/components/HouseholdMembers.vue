@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Form, router, usePage } from '@inertiajs/vue3';
 import { EllipsisVertical, Link2, Pencil, UserMinus } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import EditMemberForm from '@/components/EditMemberForm.vue';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -27,23 +28,30 @@ import { Spinner } from '@/components/ui/spinner';
 import { getInitials } from '@/composables/useInitials';
 import { t } from '@/lib/i18n';
 import { memberColorClasses } from '@/lib/memberColors';
-import { destroy, invite, store, update } from '@/routes/member';
+import { destroy, invite, store } from '@/routes/member';
 import type { ListedMember } from '@/types';
 
-defineProps<{
+const props = defineProps<{
     members: ListedMember[];
     canAdd: boolean;
 }>();
 
 const page = usePage();
-const isRenameOpen = ref(false);
+const ownId = computed(() => page.props.auth.member?.id);
+const isEditOpen = ref(false);
 const isRemoveOpen = ref(false);
 // Kept while a dialog closes, so its text does not vanish first.
 const selected = ref<ListedMember | null>(null);
+// As the list has it now, because a refused change brings a newer one.
+const edited = computed(
+    () =>
+        props.members.find(({ id }) => id === selected.value?.id) ??
+        selected.value,
+);
 
-function askForName(member: ListedMember): void {
+function edit(member: ListedMember): void {
     selected.value = member;
-    isRenameOpen.value = true;
+    isEditOpen.value = true;
 }
 
 function askToRemove(member: ListedMember): void {
@@ -83,7 +91,7 @@ function describe(member: ListedMember): string {
                     <p class="truncate font-medium">
                         {{ member.name }}
                         <span
-                            v-if="member.id === page.props.auth.member?.id"
+                            v-if="member.id === ownId"
                             class="font-normal text-muted-foreground"
                             >{{ t('member.you') }}</span
                         >
@@ -92,7 +100,23 @@ function describe(member: ListedMember): string {
                         {{ describe(member) }}
                     </p>
                 </div>
-                <DropdownMenu v-if="member.canUpdate">
+                <!-- Their own row has nothing else to choose from. -->
+                <Button
+                    v-if="
+                        member.canUpdate &&
+                        member.hasAccount &&
+                        !member.canRemove
+                    "
+                    variant="ghost"
+                    size="icon"
+                    class="size-11"
+                    :aria-label="t('member.edit_label', { name: member.name })"
+                    data-test="edit-member-button"
+                    @click="edit(member)"
+                >
+                    <Pencil />
+                </Button>
+                <DropdownMenu v-else-if="member.canUpdate">
                     <DropdownMenuTrigger as-child>
                         <Button
                             variant="ghost"
@@ -108,10 +132,10 @@ function describe(member: ListedMember): string {
                     <DropdownMenuContent align="end">
                         <DropdownMenuItem
                             class="min-h-11"
-                            @select="askForName(member)"
+                            @select="edit(member)"
                         >
                             <Pencil />
-                            {{ t('member.rename') }}
+                            {{ t('member.edit') }}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             v-if="!member.hasAccount"
@@ -169,53 +193,17 @@ function describe(member: ListedMember): string {
             </p>
         </Form>
 
-        <Dialog v-model:open="isRenameOpen">
-            <DialogContent v-if="selected">
-                <Form
-                    v-bind="update.form(selected.id)"
-                    :options="{ preserveScroll: true }"
-                    @success="isRenameOpen = false"
-                    class="space-y-6"
-                    v-slot="{ errors, processing }"
-                >
-                    <DialogHeader class="space-y-3">
-                        <DialogTitle>{{
-                            t('member.rename_title', { name: selected.name })
-                        }}</DialogTitle>
-                        <DialogDescription>
-                            {{ t('member.rename_text') }}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div class="grid gap-2">
-                        <Label for="member-new-name">{{
-                            t('field.name')
-                        }}</Label>
-                        <Input
-                            id="member-new-name"
-                            name="name"
-                            type="text"
-                            required
-                            maxlength="60"
-                            autocomplete="off"
-                            :default-value="selected.name"
-                        />
-                        <InputError :message="errors.name" />
-                    </div>
-                    <DialogFooter class="gap-2">
-                        <DialogClose as-child>
-                            <Button type="button" variant="secondary">
-                                {{ t('common.cancel') }}
-                            </Button>
-                        </DialogClose>
-                        <Button
-                            type="submit"
-                            :disabled="processing"
-                            data-test="confirm-rename-member-button"
-                        >
-                            {{ t('common.save') }}
-                        </Button>
-                    </DialogFooter>
-                </Form>
+        <Dialog v-model:open="isEditOpen">
+            <DialogContent
+                v-if="edited"
+                class="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+            >
+                <EditMemberForm
+                    :member="edited"
+                    :members="members"
+                    :is-own="edited.id === ownId"
+                    @saved="isEditOpen = false"
+                />
             </DialogContent>
         </Dialog>
 

@@ -27,13 +27,14 @@ class MemberTest extends TestCase
 
     public function test_everyone_in_the_household_sees_its_members(): void
     {
-        foreach ([[$this->admin, true], [$this->member, false]] as [$viewer, $canRemove]) {
+        foreach ([[$this->admin, true], [$this->member, false]] as [$viewer, $isAdmin]) {
             $this->actingAs($viewer->user)
                 ->get(route('household.show'))
                 ->assertInertia(fn (Assert $page) => $page
                     ->has('members', 2)
                     ->where('members.0.id', $this->admin->id)
                     ->where('members.0.role', 'admin')
+                    ->where('members.0.canUpdate', $isAdmin)
                     ->where('members.0.canRemove', false)
                     ->where('members.1', [
                         'id' => $this->member->id,
@@ -42,8 +43,9 @@ class MemberTest extends TestCase
                         'color' => $this->member->color->value,
                         'emoji' => null,
                         'hasAccount' => true,
-                        'canUpdate' => $canRemove,
-                        'canRemove' => $canRemove,
+                        // The admin, and Ana for herself.
+                        'canUpdate' => true,
+                        'canRemove' => $isAdmin,
                     ]),
                 );
         }

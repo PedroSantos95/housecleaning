@@ -408,8 +408,8 @@ class MonthResultTest extends TestCase
         ];
         $before = $read();
 
-        $this->patch(route('member.update', $this->ana), ['name' => 'Ana Maria'])->assertSessionHasNoErrors();
-        $this->ana->refresh()->update(['color' => 'gray', 'emoji' => '🦊']);
+        $this->patch(route('member.update', $this->ana), ['name' => 'Ana Maria', 'color' => 'gray', 'emoji' => '🦊'])
+            ->assertSessionHasNoErrors();
         $this->patch(route('task.update', $this->bathroom), ['name' => 'Banho', 'emoji' => '🛁', 'points' => 50, 'interval_days' => 7])
             ->assertSessionHasNoErrors();
         $this->put(route('prize.update', '2027-02'), ['description' => 'Gelado'])->assertSessionHasNoErrors();

@@ -60,7 +60,7 @@ defineProps<{
                 />
             </div>
             <div class="grid gap-2">
-                <Label for="task-emoji">{{ t('task.emoji') }}</Label>
+                <Label for="task-emoji">{{ t('field.emoji') }}</Label>
                 <Input
                     id="task-emoji"
                     name="emoji"

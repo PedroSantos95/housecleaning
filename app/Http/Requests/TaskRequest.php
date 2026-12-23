@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\TaskFrequency;
 use App\Models\Task;
+use App\Rules\SingleEmoji;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,9 +18,6 @@ use Illuminate\Validation\Rule;
  */
 class TaskRequest extends FormRequest
 {
-    /** One character as a person sees it, which has to be an emoji. */
-    private const string ONE_EMOJI = '/^(?=.*[\p{Extended_Pictographic}\x{1F1E6}-\x{1F1FF}\x{20E3}])\X$/su';
-
     public function authorize(): Response
     {
         $task = $this->route('task');
@@ -36,20 +34,9 @@ class TaskRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:'.Task::MAX_NAME_LENGTH],
-            'emoji' => ['bail', 'nullable', 'string', 'max:20', 'regex:'.self::ONE_EMOJI],
+            'emoji' => ['nullable', new SingleEmoji],
             'points' => ['bail', 'required', 'integer', 'between:'.Task::MIN_POINTS.','.Task::MAX_POINTS],
             'interval_days' => ['bail', 'required', 'integer', Rule::enum(TaskFrequency::class)],
-        ];
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'emoji.max' => __('task.emoji_invalid'),
-            'emoji.regex' => __('task.emoji_invalid'),
         ];
     }
 
